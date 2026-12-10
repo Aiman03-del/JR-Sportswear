@@ -1,0 +1,101 @@
+"use client";
+import Link from "next/link";
+import { Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { useShop } from "@/lib/store";
+import { taka } from "@/lib/types";
+import { site } from "@/lib/site";
+import { AnimatePresence, motion, EASE } from "@/components/motion";
+
+export default function CartPage() {
+  const { cart, products, updateQty, removeFromCart, cartTotal, ready } = useShop();
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:py-14">
+      <h1 className="flex items-center gap-2.5 font-display text-3xl font-extrabold tracking-tight">
+        <ShoppingBag className="text-brand" /> Your Cart
+        {cart.length > 0 && (
+          <span className="rounded-full bg-brand-light px-2.5 py-1 text-xs font-bold text-brand">
+            {cart.reduce((s, c) => s + c.qty, 0)} items
+          </span>
+        )}
+      </h1>
+
+      {!ready ? (
+        <p className="py-16 text-center text-ink/50">Loading cart…</p>
+      ) : cart.length === 0 ? (
+        <div className="mx-auto mt-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-6 py-14 text-center shadow-card">
+          <ShoppingBag size={44} className="mx-auto text-brand/40" />
+          <p className="mt-4 font-display text-xl font-extrabold">Your cart is empty</p>
+          <p className="mt-2 text-sm text-ink/60">Your next favourite jersey is one tap away.</p>
+          <Link href="/shop" className="mt-6 inline-block rounded-xl bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark">
+            Shop Jerseys
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
+          <div>
+            <AnimatePresence initial={false}>
+              {cart.map((item) => {
+                const p = products.find((x) => x.id === item.productId);
+                if (!p) return null;
+                return (
+                  <motion.div
+                    key={item.productId + item.size}
+                    layout
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: 40 }}
+                    transition={{ duration: 0.3, ease: EASE }}
+                    className="mb-3.5 flex gap-4 rounded-2xl border border-black/[0.07] bg-white p-4 shadow-card"
+                  >
+                    <Link href={`/product/${p.slug}`} className="shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.image} alt={p.name} className="h-24 w-24 rounded-xl object-cover" />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/product/${p.slug}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand">
+                        {p.name}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-ink/50">Size: {item.size} · {taka(p.price)} each</p>
+                      <div className="mt-3 flex items-center justify-between">
+                        <div className="flex items-center rounded-lg border border-black/10">
+                          <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease quantity"><Minus size={14} /></button>
+                          <span className="w-8 text-center text-sm font-bold">{item.qty}</span>
+                          <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty + 1)} aria-label="Increase quantity"><Plus size={14} /></button>
+                        </div>
+                        <span className="font-display text-lg font-extrabold text-brand">{taka(p.price * item.qty)}</span>
+                      </div>
+                    </div>
+                    <button onClick={() => removeFromCart(item.productId, item.size)} className="self-start text-ink/35 transition hover:text-accent" aria-label="Remove item">
+                      <Trash2 size={17} />
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+            <Link href="/shop" className="mt-2 inline-block text-sm font-semibold text-brand hover:underline">
+              ← Continue shopping
+            </Link>
+          </div>
+
+          <aside className="h-fit rounded-2xl border border-black/[0.06] bg-white p-6 shadow-card">
+            <h2 className="font-bold">Order Summary</h2>
+            <p className="mt-3 flex items-center gap-2 text-xs font-medium text-ink/60">
+              <Truck size={15} className="text-brand" />
+              Delivery {taka(site.delivery.insideDhaka)} inside Dhaka · {taka(site.delivery.outsideDhaka)} outside · Cash on delivery
+            </p>
+            <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">
+              <p className="flex justify-between"><span>Subtotal</span><span className="font-semibold">{taka(cartTotal)}</span></p>
+              <p className="flex justify-between text-ink/60"><span>Delivery</span><span>Calculated at checkout</span></p>
+            </div>
+            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} className="mt-5">
+              <Link href="/checkout" className="block rounded-xl bg-accent py-3.5 text-center font-bold text-white shadow transition hover:bg-accent-dark">
+                Proceed to Checkout
+              </Link>
+            </motion.div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

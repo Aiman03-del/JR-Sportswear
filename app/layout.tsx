@@ -6,10 +6,23 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import { MotionProvider } from "@/components/motion";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "JR Sportswear — Premium Football Jerseys in Bangladesh",
-  description: "Shop premium club, national team and retro football jerseys in Bangladesh. Cash on delivery, bKash payment, delivery all over the country.",
+  metadataBase: new URL(site.url),
+  title: {
+    default: `${site.name} — Premium Football Jerseys in Bangladesh`,
+    template: `%s`,
+  },
+  description: site.description,
+  openGraph: {
+    title: `${site.name} — Premium Football Jerseys in Bangladesh`,
+    description: site.description,
+    url: site.url,
+    siteName: site.name,
+    type: "website",
+    images: [{ url: "/images/hero.jpg" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

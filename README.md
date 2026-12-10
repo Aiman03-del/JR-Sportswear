@@ -84,11 +84,54 @@ Authentic **Supabase Auth** — no demo login anywhere.
 5. Test: log in with Google as `ausiaam83@gmail.com` → header shows your
    name/photo and **Admin Panel**; open `/admin` and add a product.
 
+
+## Route Map (separate slash routes — no hashtag links)
+
+Public:
+- `/` home (hero, categories, featured preview, why-us, how-to-order, FAQ preview)
+- `/shop` all products (search/sort via `?q=&sort=`)
+- `/category/club-jerseys`, `/category/national-team`, `/category/retro`, `/category/shorts`
+  (custom category slugs from `lib/site.ts`; unknown slug = 404 page)
+- `/product/[slug]` product page by custom slug (old id links still work)
+- `/cart`, `/wishlist`, `/checkout`, `/checkout/success?code=JR-…`, `/track`
+- `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/callback`
+- `/about`, `/contact`, `/faq`, `/shipping-and-returns`, `/privacy-policy`, `/terms`
+- Custom 404 (`app/not-found.tsx`), loading skeleton, `sitemap.xml`, `robots.txt`,
+  per-route SEO metadata (product metadata comes from the product row)
+
+Private (protected, see below):
+- `/account`, `/account/orders`, `/account/settings`
+- `/admin` dashboard, `/admin/products`, `/admin/products/new`,
+  `/admin/products/[id]/edit`, `/admin/orders`, `/admin/settings`
+  (shared admin layout/sidebar, real nested routes — not tabs)
+
+## Protected Routes & Security
+
+Three layers, best-practice style:
+
+1. **Middleware** (`middleware.ts`, `@supabase/ssr` cookie session):
+   refreshes the Supabase session on every request and blocks private
+   routes before the page renders — `/admin/*` requires a signed-in
+   session **and** the admin email (logged-out → `/login?next=…`,
+   signed-in non-admin → `/account?error=not-authorized`);
+   `/account/*` requires a signed-in session. It validates the token
+   with `supabase.auth.getUser()`, never trusts the cookie alone.
+   With no Supabase env vars it skips gracefully so the site still runs.
+2. **Client guards** in the admin/account layouts (second layer).
+3. **Supabase RLS** (third layer, the real data protection — below).
+
+Plus: security headers in `next.config.mjs` (nosniff, referrer policy,
+frame denial, permissions policy, HSTS; no strict CSP yet because
+Supabase/Google/image origins would need careful allow-listing),
+safe same-site redirects only (`safeNextPath`, no open redirects),
+validated category/product slugs, and only `NEXT_PUBLIC_*` env vars in
+client code — never put the service_role key or DB password in the app.
+
 ## Storefront
 
 - Framer Motion animations: hero entrance, scroll-reveal sections/cards, card hover zoom/lift, sliding cart drawer, animated FAQ, marquee announcement bar (respects prefers-reduced-motion)
 - Products fetched from Supabase with loading skeleton + clean empty state ("No products yet — new jerseys coming soon")
-- Category filter + search + sort, discount badges, BDT (৳) prices
+- Category routes + search + sort, discount badges, BDT (৳) prices
 - Product page by slug: size selector, quantity, wishlist, related products
 - Checkout saves a real order to Supabase (COD / bKash, ৳60 inside Dhaka / ৳120 outside) and shows the `JR-` order code; guest or logged-in
 - Track Order: look up by order code + mobile number (secure `track_order` RPC)
@@ -114,13 +157,16 @@ Authentic **Supabase Auth** — no demo login anywhere.
 | What | File |
 |---|---|
 | Logo (temporary JR text logo — swap in the real logo here) | `components/Logo.tsx` (put the real file in `public/logo.png`) + favicon `app/icon.svg` |
-| Brand name in titles | `app/layout.tsx`, `components/Header.tsx`, `components/Footer.tsx` |
+| Brand, phone, email, address, categories + slugs, delivery charges | `lib/site.ts` (one file — header/footer/pages/metadata read it) |
 | Brand colours | `tailwind.config.ts` (`brand`, `accent`, `sand`) |
 | Products / orders / photos | Supabase via `/admin` (or Table Editor) — not in code |
 | Hero + category photos | `public/images/hero.jpg`, `public/images/*.jpg` |
 | Delivery charge / payment text | `app/checkout/page.tsx`, header top bar |
 | Admin email | `NEXT_PUBLIC_ADMIN_EMAIL` env + `is_admin()` in `supabase/schema.sql` (change both) |
-| Login pages / auth logic | `app/login`, `app/signup`, `app/account`, `lib/auth.tsx`, `components/AuthForm.tsx` |
+| Login pages / auth logic | `app/login`, `app/signup`, `app/forgot-password`, `app/account/*`, `lib/auth.tsx`, `components/AuthForm.tsx` |
+| Add a category | Add it in `lib/site.ts` CATEGORIES (name + custom slug) and in `lib/types.ts` CATEGORIES (admin dropdown) — route `/category/<slug>` appears automatically |
+| Add a static page | New folder under `app/` with `page.tsx` using `components/StaticPage.tsx`, then link it in `components/Footer.tsx` |
+| Protected routes / security headers | `middleware.ts`, `next.config.mjs` |
 | FAQ text | `lib/data.ts` |
 | Supabase tables/policies | `supabase/schema.sql` |
 

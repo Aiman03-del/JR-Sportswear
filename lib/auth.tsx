@@ -12,9 +12,9 @@ import { getSupabase, isSupabaseConfigured, SUPABASE_NOT_CONFIGURED } from "./su
 // and supabase/schema.sql enforces the same email in RLS policies.
 // Change both together if the admin email ever changes.
 // ---------------------------------------------------------------------------
-export const ADMIN_EMAIL = (
-  process.env.NEXT_PUBLIC_ADMIN_EMAIL || "ausiaam83@gmail.com"
-).trim().toLowerCase();
+import { site } from "./site";
+
+export const ADMIN_EMAIL = site.adminEmail;
 
 export const isAdminUser = (user: User | null | undefined): boolean =>
   Boolean(user?.email && user.email.trim().toLowerCase() === ADMIN_EMAIL);
@@ -38,7 +38,13 @@ export const userAvatarUrl = (user: User | null | undefined): string | null => {
 
 /** Only allow same-site redirect targets (no open redirects). */
 export const safeNextPath = (next: string | null | undefined, fallback = "/account"): string =>
-  next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  next &&
+  next.startsWith("/") &&
+  !next.startsWith("//") &&
+  !next.includes("\\") &&
+  !/[\u0000-\u001f]/.test(next)
+    ? next
+    : fallback;
 
 const callbackUrl = (next: string) =>
   `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`;
@@ -55,6 +61,7 @@ interface Auth {
   signUpWithEmail: (name: string, email: string, password: string, next?: string) => Promise<boolean>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  updateProfile: (name: string, phone: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -145,6 +152,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message);
   }, []);
 
+  const updateProfile = useCallback(async (name: string, phone: string) => {
+    const sb = requireSupabase();
+    const { data, error } = await sb.auth.updateUser({
+      data: { full_name: name.trim(), phone: phone.trim() },
+    });
+    if (error) throw new Error(error.message);
+    if (data.user) setUser(data.user);
+  }, []);
+
   const signOut = useCallback(async () => {
     const sb = getSupabase();
     if (sb) await sb.auth.signOut();
@@ -165,9 +181,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUpWithEmail,
       resetPassword,
       updatePassword,
+      updateProfile,
       signOut,
     }),
-    [user, session, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, updatePassword, signOut]
+    [user, session, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, updatePassword, updateProfile, signOut]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

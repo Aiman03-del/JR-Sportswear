@@ -1,0 +1,255 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CalendarDays, ChevronDown, Mail, MapPin, Phone, Search, SearchX, ShoppingBag, User, Wallet,
+} from "lucide-react";
+import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from "@/lib/types";
+import { fetchOrders, updateOrderStatus } from "@/lib/api";
+import StatusBadge from "@/components/admin/StatusBadge";
+import { Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
+
+type Filter = "all" | OrderStatus;
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setOrders(await fetchOrders());
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load orders.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const changeStatus = async (order: Order, status: OrderStatus) => {
+    setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
+    try {
+      await updateOrderStatus(order.id, status);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update the order status.");
+      load();
+    }
+  };
+
+  const toggleItems = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const pending = orders.filter((o) => o.status === "pending").length;
+  const counts = useMemo(() => {
+    const c = new Map<Filter, number>([["all", orders.length]]);
+    for (const s of ORDER_STATUSES) c.set(s, orders.filter((o) => o.status === s).length);
+    return c;
+  }, [orders]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return orders.filter(
+      (o) =>
+        (filter === "all" || o.status === filter) &&
+        (!q ||
+          o.code.toLowerCase().includes(q) ||
+          o.customer.toLowerCase().includes(q) ||
+          o.phone.includes(q))
+    );
+  }, [orders, filter, query]);
+
+  const chips: { value: Filter; label: string }[] = [
+    { value: "all", label: "All" },
+    ...ORDER_STATUSES.map((s) => ({ value: s as Filter, label: statusLabel(s) })),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <>
+            Orders
+            {pending > 0 && (
+              <span className="ml-3 rounded-full bg-accent px-2.5 py-1 align-middle text-xs font-bold text-white">
+                {pending} pending
+              </span>
+            )}
+          </>
+        }
+        subtitle="Change a status — customers see it instantly on the Track Order page and in My Orders."
+      />
+      {error && <ErrorBanner message={error} />}
+
+      {/* Filter chips + search */}
+      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter orders by status">
+          {chips.map(({ value, label }) => {
+            const active = filter === value;
+            return (
+              <button
+                key={value}
+                onClick={() => setFilter(value)}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
+                  active
+                    ? "bg-brand text-white"
+                    : "border border-black/10 bg-white text-ink/65 hover:border-brand/40 hover:text-brand"
+                }`}
+              >
+                {label}
+                <span className={`rounded-full px-1.5 text-xs ${active ? "bg-white/20" : "bg-sand text-ink/50"}`}>
+                  {counts.get(value) ?? 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="relative w-full lg:max-w-xs">
+          <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" aria-hidden />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            type="search"
+            placeholder="Search code, customer or phone…"
+            aria-label="Search orders"
+            className={`${inputCls} pl-10`}
+          />
+        </div>
+      </div>
+
+      <div className="mt-5 space-y-4">
+        {loading ? (
+          <Card className="overflow-hidden"><SkeletonRows /></Card>
+        ) : orders.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={<ShoppingBag size={28} aria-hidden />}
+              title="No orders yet"
+              text="Customer orders from checkout will appear here, ready to confirm, ship and deliver."
+            />
+          </Card>
+        ) : filtered.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={<SearchX size={28} aria-hidden />}
+              title="No orders match"
+              text="Try a different status filter or search term."
+            />
+          </Card>
+        ) : (
+          filtered.map((o) => {
+            const open = expanded.has(o.id);
+            const itemCount = o.items.reduce((s, it) => s + it.qty, 0);
+            return (
+              <Card key={o.id} className="overflow-hidden">
+                {/* Order header */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-black/[0.06] bg-sand/50 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-display text-base font-extrabold tracking-tight text-brand">{o.code}</span>
+                      <StatusBadge status={o.status} />
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-ink/50">
+                      <CalendarDays size={13} aria-hidden /> {o.date}
+                      <span aria-hidden>·</span> {itemCount} item{itemCount !== 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  <div className="ml-auto flex items-center gap-3">
+                    <p className="text-right">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-ink/40">Total</span>
+                      <span className="font-display text-lg font-extrabold leading-none">{taka(o.total)}</span>
+                    </p>
+                    <label className="text-xs font-bold text-ink/50">
+                      <span className="sr-only">Status for order {o.code}</span>
+                      <select
+                        value={o.status}
+                        onChange={(e) => changeStatus(o, e.target.value as OrderStatus)}
+                        aria-label={`Status for order ${o.code}`}
+                        className="rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm font-bold text-ink shadow-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
+                      >
+                        {ORDER_STATUSES.map((s) => (
+                          <option key={s} value={s}>{statusLabel(s)}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Customer details */}
+                <dl className="grid gap-x-6 gap-y-2.5 px-5 py-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="flex items-start gap-2.5">
+                    <User size={16} className="mt-0.5 shrink-0 text-brand/60" aria-hidden />
+                    <span><dt className="text-xs font-bold uppercase tracking-wide text-ink/40">Customer</dt>
+                    <dd className="font-semibold">{o.customer}</dd></span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Phone size={16} className="mt-0.5 shrink-0 text-brand/60" aria-hidden />
+                    <span><dt className="text-xs font-bold uppercase tracking-wide text-ink/40">Phone</dt>
+                    <dd><a href={`tel:${o.phone}`} className="font-semibold text-brand hover:underline">{o.phone}</a></dd></span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <MapPin size={16} className="mt-0.5 shrink-0 text-brand/60" aria-hidden />
+                    <span><dt className="text-xs font-bold uppercase tracking-wide text-ink/40">Address</dt>
+                    <dd className="text-ink/75">{o.address}{o.area ? ` · ${o.area}` : ""}</dd></span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Wallet size={16} className="mt-0.5 shrink-0 text-brand/60" aria-hidden />
+                    <span><dt className="text-xs font-bold uppercase tracking-wide text-ink/40">Payment</dt>
+                    <dd className="font-semibold">{o.payment}</dd>
+                    {o.email && (
+                      <dd className="mt-0.5 flex items-center gap-1 break-all text-xs text-ink/50">
+                        <Mail size={12} aria-hidden /> {o.email}
+                      </dd>
+                    )}</span>
+                  </div>
+                </dl>
+
+                {/* Items toggle */}
+                <div className="border-t border-black/[0.06] px-5 py-3">
+                  <button
+                    onClick={() => toggleItems(o.id)}
+                    aria-expanded={open}
+                    className="inline-flex items-center gap-1.5 rounded-lg text-sm font-bold text-brand transition hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+                  >
+                    {open ? "Hide items" : `Show items (${itemCount})`}
+                    <ChevronDown size={16} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
+                  </button>
+                  {open && (
+                    <div className="mt-3 space-y-1.5 rounded-xl bg-sand/60 px-4 py-3.5 text-sm">
+                      {o.items.map((it, i) => (
+                        <p key={i} className="flex justify-between gap-4">
+                          <span>{it.name} <span className="text-ink/50">(Size {it.size} × {it.qty})</span></span>
+                          <span className="shrink-0 font-semibold">{taka(it.price * it.qty)}</span>
+                        </p>
+                      ))}
+                      <p className="flex justify-between gap-4 text-ink/60">
+                        <span>Subtotal</span><span>{taka(o.subtotal)}</span>
+                      </p>
+                      <p className="flex justify-between gap-4 text-ink/60">
+                        <span>Delivery</span><span>{taka(o.deliveryCharge)}</span>
+                      </p>
+                      <p className="flex justify-between gap-4 border-t border-black/10 pt-2 font-extrabold text-brand">
+                        <span>Total</span><span>{taka(o.total)}</span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+}

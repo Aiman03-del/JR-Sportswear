@@ -46,9 +46,9 @@ export default function CartDrawer() {
                   <ShoppingBag size={44} className="mx-auto mb-3 opacity-40" />
                   <p className="font-medium">Your cart is empty.</p>
                   <p className="mt-1 text-sm">Your next favourite jersey is one tap away.</p>
-                  <button onClick={close} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">
+                  <Link href="/shop" onClick={close} className="mt-5 inline-block rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">
                     Continue Shopping
-                  </button>
+                  </Link>
                 </div>
               ) : (
                 <AnimatePresence initial={false}>
@@ -100,9 +100,9 @@ export default function CartDrawer() {
                     Proceed to Checkout
                   </Link>
                 </motion.div>
-                <button onClick={close} className="mt-2.5 w-full py-1 text-center text-sm font-semibold text-ink/60 transition hover:text-brand">
-                  Continue shopping
-                </button>
+                <Link href="/cart" onClick={close} className="mt-2.5 block w-full py-1 text-center text-sm font-semibold text-brand transition hover:underline">
+                  View full cart
+                </Link>
               </div>
             )}
           </motion.aside>

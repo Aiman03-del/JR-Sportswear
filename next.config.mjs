@@ -1,3 +1,29 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+
+// Security headers on every response. A strict CSP is intentionally not
+// set here: Supabase Auth, Google OAuth and product images come from
+// several origins, and a wrong CSP would break login/uploads. Add CSP
+// carefully later with those origins allow-listed (see README).
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=()",
+  },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains; preload",
+  },
+  { key: "X-DNS-Prefetch-Control", value: "on" },
+];
+
+const nextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+
 export default nextConfig;

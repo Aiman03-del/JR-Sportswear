@@ -1,0 +1,396 @@
+"use client";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  AlertTriangle, ChevronRight, ExternalLink, LayoutDashboard, Loader2, LogOut,
+  Mail, Menu, Package, PlusCircle, Search, Settings, ShieldAlert, ShoppingBag,
+  Store, X,
+} from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Logo from "@/components/Logo";
+import { ADMIN_EMAIL, useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
+import { GoogleIcon } from "@/components/AuthForm";
+import { isSupabaseConfigured } from "@/lib/supabase";
+
+// Private admin area. Layer 1: middleware.ts redirects non-admins before
+// render. Layer 2: this client guard. Layer 3: Supabase RLS admin-only
+// writes. Only ADMIN_EMAIL (ausiaam83@gmail.com) may manage the store.
+//
+// Layout: fixed dark sidebar on desktop, slide-in drawer on mobile,
+// sticky topbar with breadcrumb + product search + admin identity.
+
+const NAV = [
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Products", href: "/admin/products", icon: Package },
+  { label: "Add Product", href: "/admin/products/new", icon: PlusCircle },
+  { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
+  { label: "Settings", href: "/admin/settings", icon: Settings },
+];
+
+const isActive = (pathname: string, href: string) => {
+  if (href === "/admin") return pathname === "/admin";
+  if (href === "/admin/products")
+    return pathname === "/admin/products" || /^\/admin\/products\/[^/]+\/edit$/.test(pathname);
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
+
+function breadcrumb(pathname: string): { label: string; href?: string }[] {
+  if (pathname === "/admin") return [{ label: "Dashboard" }];
+  if (pathname === "/admin/products") return [{ label: "Products" }];
+  if (pathname === "/admin/products/new")
+    return [{ label: "Products", href: "/admin/products" }, { label: "Add Product" }];
+  if (/^\/admin\/products\/[^/]+\/edit$/.test(pathname))
+    return [{ label: "Products", href: "/admin/products" }, { label: "Edit Product" }];
+  if (pathname === "/admin/orders") return [{ label: "Orders" }];
+  if (pathname === "/admin/settings") return [{ label: "Settings" }];
+  return [{ label: "Admin" }];
+}
+
+export default function AdminShellLayout({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading, isAdmin, signInWithGoogle, signOut } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  // Close the mobile drawer whenever the route changes; lock body scroll
+  // and allow Escape while it is open.
+  useEffect(() => setDrawerOpen(false), [pathname]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [drawerOpen]);
+
+  const logout = async () => {
+    await signOut();
+    router.push("/");
+    router.refresh();
+  };
+
+  const onGoogle = async () => {
+    setGoogleBusy(true);
+    setAuthError("");
+    try {
+      await signInWithGoogle(pathname.startsWith("/admin") ? pathname : "/admin");
+    } catch (e) {
+      setAuthError(e instanceof Error ? e.message : "Google login could not start.");
+      setGoogleBusy(false);
+    }
+  };
+
+  const onSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const q = search.trim();
+    router.push(q ? `/admin/products?q=${encodeURIComponent(q)}` : "/admin/products");
+  };
+
+  if (authLoading)
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-brand-dark px-4">
+        <Logo href={null} />
+        <p className="flex items-center gap-2 text-sm font-semibold text-white/75">
+          <Loader2 size={16} className="animate-spin" aria-hidden /> Checking your login…
+        </p>
+      </div>
+    );
+
+  if (!user || !isAdmin)
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-dark px-4 py-12">
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="grid w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-[1fr_1.1fr]"
+        >
+          <div className="relative hidden md:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/hero.jpg" alt="Premium football jerseys" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/85 via-transparent to-transparent" />
+            <p className="absolute bottom-5 left-5 right-5 font-display text-lg font-extrabold leading-snug text-white">
+              Manage your jersey store — products, orders and sales in one place.
+            </p>
+          </div>
+          <div className="p-8">
+            <div className="flex justify-center"><Logo dark href={null} /></div>
+            <h1 className="mt-3 text-center text-sm font-semibold uppercase tracking-wider text-ink/50">Admin Panel</h1>
+            {!user ? (
+              <>
+                <p className="mt-4 text-center text-sm leading-relaxed text-ink/65">
+                  Log in with the admin account (<b>{ADMIN_EMAIL}</b>) using Google or email to manage the store.
+                </p>
+                {authError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{authError}</p>}
+                <button
+                  onClick={onGoogle}
+                  disabled={googleBusy}
+                  className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-black/15 bg-white py-3 font-bold shadow-sm transition hover:border-black/30 hover:shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-60"
+                >
+                  <GoogleIcon /> {googleBusy ? "Opening Google…" : "Continue with Google"}
+                </button>
+                <Link
+                  href={`/login?next=${encodeURIComponent(pathname)}`}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
+                >
+                  <Mail size={17} /> Log in with Email
+                </Link>
+                <p className="mt-4 text-center text-sm text-ink/60">
+                  No account yet?{" "}
+                  <Link href="/signup?next=/admin" className="font-bold text-brand hover:underline">Create one</Link>{" "}
+                  with the admin email.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-5 flex gap-2.5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-accent">
+                  <ShieldAlert size={19} className="shrink-0" />
+                  <span>
+                    <b>{user.email}</b> is not authorized for the admin panel.
+                    Only <b>{ADMIN_EMAIL}</b> can manage this store.
+                  </span>
+                </p>
+                <button onClick={logout} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30">
+                  <LogOut size={17} /> Sign out and use the admin account
+                </button>
+                <Link href="/account" className="mt-4 block text-center text-sm font-semibold text-brand hover:underline">
+                  Go to My Account
+                </Link>
+              </>
+            )}
+            <Link href="/" className="mt-5 block text-center text-sm text-ink/50 hover:text-brand">← Back to store</Link>
+          </div>
+        </motion.div>
+      </div>
+    );
+
+  const name = userDisplayName(user);
+  const avatar = userAvatarUrl(user);
+  const initial = (name || user.email || "A").trim().charAt(0).toUpperCase();
+  const crumbs = breadcrumb(pathname);
+
+  const avatarEl = (size: string) =>
+    avatar ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={avatar} alt="" className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white/25`} />
+    ) : (
+      <span aria-hidden className={`${size} flex shrink-0 items-center justify-center rounded-full bg-accent font-display font-extrabold text-white`}>
+        {initial}
+      </span>
+    );
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      {/* Brand */}
+      <div className="border-b border-white/10 px-5 pb-5 pt-6">
+        <Logo href={null} />
+        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white/80">
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          Admin Panel
+        </span>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin">
+        <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Menu</p>
+        <ul className="space-y-1">
+          {NAV.map(({ label, href, icon: Icon }) => {
+            const active = isActive(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    active
+                      ? "bg-white text-brand-dark shadow"
+                      : "text-white/75 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {active && (
+                    <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />
+                  )}
+                  <Icon size={18} className={active ? "text-accent" : "text-white/55 group-hover:text-white"} aria-hidden />
+                  {label}
+                  {active && <ChevronRight size={15} className="ml-auto text-ink/35" aria-hidden />}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Store</p>
+        <Link
+          href="/"
+          className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <Store size={18} className="text-white/55" aria-hidden /> View Storefront
+          <ExternalLink size={13} className="ml-auto text-white/40" aria-hidden />
+        </Link>
+      </nav>
+
+      {/* Admin identity + sign out */}
+      <div className="border-t border-white/10 p-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] px-3.5 py-3">
+          {avatarEl("h-10 w-10 text-sm")}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-white">{name}</span>
+            <span className="block truncate text-xs text-white/55">{user.email}</span>
+          </span>
+          <button
+            onClick={logout}
+            aria-label="Sign out"
+            title="Sign out"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/70 transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <LogOut size={17} aria-hidden />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f3f1ea]">
+      {/* Desktop sidebar — fixed */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] bg-brand-dark text-white lg:block">
+        {sidebar}
+      </aside>
+
+      {/* Mobile drawer */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close menu"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.2 }}
+              onClick={() => setDrawerOpen(false)}
+              className="fixed inset-0 z-40 bg-ink/55 backdrop-blur-[2px] lg:hidden"
+            />
+            <motion.aside
+              initial={reduce ? false : { x: -288 }}
+              animate={{ x: 0 }}
+              exit={reduce ? undefined : { x: -288 }}
+              transition={{ type: "tween", duration: reduce ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-brand-dark text-white shadow-2xl lg:hidden"
+              aria-label="Admin menu"
+            >
+              <button
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close menu"
+                className="absolute right-3 top-4 flex h-9 w-9 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              >
+                <X size={19} aria-hidden />
+              </button>
+              {sidebar}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Main column */}
+      <div className="lg:pl-[264px]">
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 border-b border-black/[0.07] bg-white/90 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <button
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open admin menu"
+              aria-expanded={drawerOpen}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white text-ink/75 shadow-sm transition hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 lg:hidden"
+            >
+              <Menu size={19} aria-hidden />
+            </button>
+
+            <nav aria-label="Breadcrumb" className="min-w-0 shrink-0">
+              <ol className="flex items-center gap-1.5 text-sm">
+                <li className="hidden text-ink/45 sm:block">Admin</li>
+                {crumbs.map((c, i) => (
+                  <li key={i} className="flex items-center gap-1.5">
+                    <ChevronRight size={14} className="hidden text-ink/30 sm:block" aria-hidden />
+                    {c.href ? (
+                      <Link href={c.href} className="font-semibold text-ink/55 transition hover:text-brand">
+                        {c.label}
+                      </Link>
+                    ) : (
+                      <span aria-current="page" className="truncate font-display font-extrabold tracking-tight text-ink">
+                        {c.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+
+            <form onSubmit={onSearch} role="search" className="relative ml-auto hidden w-full max-w-xs md:block">
+              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" aria-hidden />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                type="search"
+                placeholder="Search products…"
+                aria-label="Search products"
+                className="w-full rounded-xl border border-black/10 bg-sand/70 py-2.5 pl-10 pr-3.5 text-sm outline-none transition placeholder:text-ink/40 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10"
+              />
+            </form>
+
+            <Link
+              href="/"
+              className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm font-bold text-brand shadow-sm transition hover:border-brand/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 md:ml-0"
+            >
+              <Store size={16} aria-hidden />
+              <span className="hidden sm:inline">View site</span>
+            </Link>
+
+            <div className="flex shrink-0 items-center gap-2.5 border-l border-black/[0.08] pl-3">
+              {avatarEl("h-9 w-9 text-xs")}
+              <span className="hidden min-w-0 xl:block">
+                <span className="block max-w-[150px] truncate text-sm font-bold leading-tight">{name}</span>
+                <span className="block text-xs leading-tight text-ink/50">Administrator</span>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          {!isSupabaseConfigured && (
+            <div className="mb-6 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm leading-relaxed text-amber-900 shadow-card">
+              <AlertTriangle className="mt-0.5 shrink-0" size={19} aria-hidden />
+              <p>
+                <b>Supabase is not connected yet.</b> Products and orders cannot be loaded or saved until
+                the Supabase project is created, <code className="font-semibold">supabase/schema.sql</code> is run,
+                and <code className="font-semibold">NEXT_PUBLIC_SUPABASE_URL</code> +{" "}
+                <code className="font-semibold">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> are set in Vercel
+                (see README). The shop shows an empty catalogue until then.
+              </p>
+            </div>
+          )}
+          <motion.div
+            key={pathname}
+            initial={reduce ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduce ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
+          <footer className="mt-10 border-t border-black/[0.06] pt-5 text-center text-xs text-ink/40">
+            JR Sportswear Admin · Products and orders are stored in Supabase · Only {ADMIN_EMAIL} can sign in here
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
+}

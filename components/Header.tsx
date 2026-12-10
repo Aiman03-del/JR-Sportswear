@@ -8,18 +8,11 @@ import { useShop } from "@/lib/store";
 import { useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import Logo from "./Logo";
 
-const NAV = [
-  { label: "Home", href: "/" },
-  { label: "Shop All", href: "/#shop" },
-  { label: "Club Jerseys", href: "/?cat=Club%20Jerseys#shop" },
-  { label: "National Team", href: "/?cat=National%20Team#shop" },
-  { label: "Retro", href: "/?cat=Retro#shop" },
-  { label: "Track Order", href: "/track" },
-];
+import { NAV, site } from "@/lib/site";
 
 const TICKER = [
   "Cash on delivery all over Bangladesh",
-  "Delivery ৳60 inside Dhaka · ৳120 outside",
+  `Delivery ৳${site.delivery.insideDhaka} inside Dhaka · ৳${site.delivery.outsideDhaka} outside`,
   "Player-version premium quality",
   "7-day easy size exchange",
   "Pay with bKash or cash",
@@ -59,7 +52,7 @@ export default function Header() {
 
   const search = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(`/?q=${encodeURIComponent(q)}#shop`);
+    router.push(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : "/shop");
     setOpen(false);
   };
 
@@ -99,7 +92,7 @@ export default function Header() {
             <Link href="/track" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
               <PackageSearch size={20} /> <span className="hidden xl:inline">Track</span>
             </Link>
-            <Link href="/?wishlist=1#shop" className="relative rounded-lg p-2 transition hover:bg-white/10" aria-label="Wishlist">
+            <Link href="/wishlist" className="relative rounded-lg p-2 transition hover:bg-white/10" aria-label="Wishlist">
               <Heart size={21} />
               {wishlist.length > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold">{wishlist.length}</span>
@@ -136,7 +129,11 @@ export default function Header() {
                       </p>
                       <Link href="/account" onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition hover:bg-brand-light">
-                        <PackageSearch size={16} /> My Orders / Account
+                        <User size={16} /> My Account
+                      </Link>
+                      <Link href="/account/orders" onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition hover:bg-brand-light">
+                        <PackageSearch size={16} /> My Orders
                       </Link>
                       {isAdmin && (
                         <Link href="/admin" onClick={() => setAccountOpen(false)}
@@ -236,7 +233,10 @@ export default function Header() {
                       <span className="block truncate text-xs text-ink/55">{user.email}</span>
                     </span>
                   </p>
-                  <Link href="/account" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Orders / Account</Link>
+                  <Link href="/account" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Account</Link>
+                  <Link href="/account/orders" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Orders</Link>
+                  <Link href="/wishlist" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Wishlist</Link>
+                  <Link href="/cart" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Cart</Link>
                   {isAdmin && (
                     <Link href="/admin" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-bold text-accent">Admin Panel</Link>
                   )}

@@ -1,0 +1,247 @@
+"use client";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ExternalLink, Package, Pencil, Plus, Search, SearchX, Star, Trash2 } from "lucide-react";
+import { CATEGORIES, taka, type Product } from "@/lib/types";
+import { deleteProduct, fetchProducts } from "@/lib/api";
+import {
+  btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
+} from "@/components/admin/ui";
+
+function StockBadge({ stock }: { stock: number }) {
+  if (stock <= 0)
+    return <span className="inline-flex whitespace-nowrap rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700 ring-1 ring-inset ring-red-200">Out of stock</span>;
+  if (stock <= 5)
+    return <span className="inline-flex whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-200">Low · {stock} left</span>;
+  return <span className="inline-flex whitespace-nowrap rounded-full bg-green-50 px-2.5 py-1 text-xs font-bold text-green-800 ring-1 ring-inset ring-green-200">In stock · {stock}</span>;
+}
+
+function ProductsInner() {
+  const searchParams = useSearchParams();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [category, setCategory] = useState("All");
+
+  // Topbar search lands here as /admin/products?q=…
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (q !== null) setQuery(q);
+  }, [searchParams]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setProducts(await fetchProducts());
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load products.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const remove = async (p: Product) => {
+    if (!confirm(`Delete "${p.name}"?`)) return;
+    try {
+      await deleteProduct(p.id);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete the product.");
+    }
+  };
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products.filter(
+      (p) =>
+        (category === "All" || p.category === category) &&
+        (!q ||
+          p.name.toLowerCase().includes(q) ||
+          p.team.toLowerCase().includes(q) ||
+          p.slug.toLowerCase().includes(q))
+    );
+  }, [products, query, category]);
+
+  const actions = (p: Product, labelled = false) => (
+    <span className="flex items-center gap-1.5">
+      <Link
+        href={`/product/${p.slug}`}
+        aria-label={`View ${p.name} on the storefront`}
+        title="View on storefront"
+        className={`${iconBtn} bg-sand text-ink/60 hover:text-brand`}
+      >
+        <ExternalLink size={15} aria-hidden />
+      </Link>
+      <Link
+        href={`/admin/products/${p.id}/edit`}
+        aria-label={`Edit ${p.name}`}
+        title="Edit"
+        className={`${labelled ? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20" : iconBtn} bg-brand-light text-brand hover:bg-brand hover:text-white`}
+      >
+        <Pencil size={15} aria-hidden /> {labelled && "Edit"}
+      </Link>
+      <button
+        onClick={() => remove(p)}
+        aria-label={`Delete ${p.name}`}
+        title="Delete"
+        className={`${labelled ? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25" : iconBtn} bg-red-50 text-accent hover:bg-accent hover:text-white`}
+      >
+        <Trash2 size={15} aria-hidden /> {labelled && "Delete"}
+      </button>
+    </span>
+  );
+
+  return (
+    <>
+      <PageHeader
+        title="Products"
+        subtitle="Saved to Supabase — every change appears on the storefront for all visitors."
+        action={
+          <Link href="/admin/products/new" className={btnPrimary}>
+            <Plus size={17} aria-hidden /> Add Product
+          </Link>
+        }
+      />
+      {error && <ErrorBanner message={error} />}
+
+      <Card className="mt-6 overflow-hidden">
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 border-b border-black/[0.06] px-5 py-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" aria-hidden />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              type="search"
+              placeholder="Search by name, team or slug…"
+              aria-label="Search products"
+              className={`${inputCls} pl-10`}
+            />
+          </div>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label="Filter by category"
+            className={`${inputCls} sm:w-52`}
+          >
+            <option>All</option>
+            {CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <p className="shrink-0 text-sm font-semibold text-ink/50" aria-live="polite">
+            {loading ? "Loading…" : `${filtered.length} of ${products.length} products`}
+          </p>
+        </div>
+
+        {loading ? (
+          <SkeletonRows />
+        ) : products.length === 0 ? (
+          <EmptyState
+            icon={<Package size={28} aria-hidden />}
+            title="No products yet"
+            text="Add your first jersey — upload its photo, set the price, and it goes live on the shop right away."
+            actionHref="/admin/products/new"
+            actionLabel="Add Product"
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={<SearchX size={28} aria-hidden />}
+            title="Nothing matches"
+            text="No product matches that search or category. Try a different name or clear the filter."
+          />
+        ) : (
+          <>
+            {/* Table on md+ */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="border-b border-black/[0.06] bg-sand/70 text-[11px] uppercase tracking-wider text-ink/45">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-bold">Product</th>
+                    <th scope="col" className="px-5 py-3 font-bold">Category</th>
+                    <th scope="col" className="px-5 py-3 text-right font-bold">Price</th>
+                    <th scope="col" className="px-5 py-3 font-bold">Stock</th>
+                    <th scope="col" className="px-5 py-3 text-right font-bold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((p) => (
+                    <tr key={p.id} className="border-b border-black/[0.04] transition last:border-0 hover:bg-sand/50">
+                      <td className="px-5 py-3">
+                        <span className="flex items-center gap-3.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-xl border border-black/[0.06] bg-sand object-cover" />
+                          <span className="min-w-0">
+                            <Link href={`/product/${p.slug}`} className="flex items-center gap-1.5 font-semibold hover:text-brand">
+                              <span className="line-clamp-1">{p.name}</span>
+                              {p.featured && (
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200">
+                                  <Star size={11} aria-hidden /> Featured
+                                </span>
+                              )}
+                            </Link>
+                            <span className="block truncate text-xs text-ink/45">
+                              {p.team ? `${p.team} · ` : ""}/product/{p.slug}
+                            </span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-ink/70">{p.category}</td>
+                      <td className="whitespace-nowrap px-5 py-3 text-right">
+                        <span className="font-bold">{taka(p.price)}</span>
+                        {p.oldPrice ? (
+                          <span className="block text-xs text-ink/40 line-through">{taka(p.oldPrice)}</span>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-3"><StockBadge stock={p.stock} /></td>
+                      <td className="px-5 py-3"><span className="flex justify-end">{actions(p)}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Cards on phones */}
+            <ul className="divide-y divide-black/[0.05] md:hidden">
+              {filtered.map((p) => (
+                <li key={p.id} className="px-5 py-4">
+                  <div className="flex items-start gap-3.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-xl border border-black/[0.06] bg-sand object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/product/${p.slug}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand">
+                        {p.name}
+                      </Link>
+                      <p className="mt-0.5 truncate text-xs text-ink/45">
+                        {p.category}{p.team ? ` · ${p.team}` : ""}
+                      </p>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="font-display font-extrabold text-brand">{taka(p.price)}</span>
+                        {p.oldPrice ? <span className="text-xs text-ink/40 line-through">{taka(p.oldPrice)}</span> : null}
+                        <StockBadge stock={p.stock} />
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex justify-end">{actions(p, true)}</div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Card>
+    </>
+  );
+}
+
+export default function AdminProductsPage() {
+  return (
+    <Suspense fallback={<SkeletonRows />}>
+      <ProductsInner />
+    </Suspense>
+  );
+}

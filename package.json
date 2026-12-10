@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^11.18.2",
     "lucide-react": "0.469.0",
@@ -7,7 +8,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
-  "description": "JR Sportswear \u2014 Next.js + TypeScript jersey e-commerce store with Supabase products/orders and admin panel.",
+  "description": "JR Sportswear — Next.js + TypeScript jersey e-commerce store with Supabase products/orders and admin panel.",
   "devDependencies": {
     "@types/node": "20.19.43",
     "@types/react": "18.3.32",

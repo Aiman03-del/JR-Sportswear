@@ -1,4 +1,5 @@
-export const CATEGORIES = ["Club Jerseys", "National Team", "Retro"] as const;
+// Category names stored in Supabase. URL slugs live in lib/site.ts.
+export const CATEGORIES = ["Club Jerseys", "National Team", "Retro", "Shorts"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface Product {

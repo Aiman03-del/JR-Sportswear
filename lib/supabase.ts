@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -15,7 +16,9 @@ let client: SupabaseClient | null = null;
  */
 export function getSupabase(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
-  if (!client) client = createClient(url as string, anonKey as string);
+  // Browser client from @supabase/ssr: session lives in cookies so
+  // middleware.ts can verify /admin and /account on the server.
+  if (!client) client = createBrowserClient(url as string, anonKey as string);
   return client;
 }
 

@@ -22,19 +22,19 @@ const input =
   "w-full rounded-lg border border-black/15 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand disabled:opacity-60";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const { configured, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
+  const { configured, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"), mode === "login" ? "/account" : "/account");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"google" | "email" | "reset" | null>(null);
+  const [busy, setBusy] = useState<"google" | "email" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const isLogin = mode === "login";
 
-  const run = async (kind: "google" | "email" | "reset", fn: () => Promise<void>) => {
+  const run = async (kind: "google" | "email", fn: () => Promise<void>) => {
     setBusy(kind);
     setError("");
     setNotice("");
@@ -67,17 +67,6 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           );
         }
       }
-    });
-  };
-
-  const onForgot = () => {
-    if (!email.trim()) {
-      setError("Enter your email above first, then tap Forgot password.");
-      return;
-    }
-    run("reset", async () => {
-      await resetPassword(email);
-      setNotice("Password reset email sent. Open the link in your inbox to set a new password.");
     });
   };
 
@@ -148,10 +137,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </label>
           {isLogin && (
             <div className="text-right">
-              <button type="button" onClick={onForgot} disabled={!configured || busy !== null}
-                className="text-sm font-semibold text-brand hover:underline disabled:opacity-60">
-                {busy === "reset" ? "Sending…" : "Forgot password?"}
-              </button>
+              <Link href="/forgot-password" className="text-sm font-semibold text-brand hover:underline">
+                Forgot password?
+              </Link>
             </div>
           )}
           <button disabled={!configured || busy !== null}

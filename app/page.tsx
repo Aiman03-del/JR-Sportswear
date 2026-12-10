@@ -1,17 +1,16 @@
 "use client";
-import { Suspense, useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   ArrowRight, BadgeCheck, Banknote, CheckCircle2, ChevronDown, ClipboardList,
-  PackageCheck, PackageOpen, PhoneCall, RotateCcw, Search, ShieldCheck, Truck,
+  PackageCheck, PhoneCall, RotateCcw, ShieldCheck, Truck,
 } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { faqs } from "@/lib/data";
 import ProductCard from "@/components/ProductCard";
 import { AnimatePresence, Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
-const CATS = ["All", "Club Jerseys", "National Team", "Retro"] as const;
+import { CATEGORIES } from "@/lib/site";
 
 function SectionHead({ eyebrow, title, note }: { eyebrow: string; title: string; note?: string }) {
   return (
@@ -23,64 +22,24 @@ function SectionHead({ eyebrow, title, note }: { eyebrow: string; title: string;
   );
 }
 
-function Shop() {
-  const { products, productsLoading, productsError, wishlist } = useShop();
-  const params = useSearchParams();
-  const urlCat = params.get("cat");
-  const urlQ = params.get("q") ?? "";
-  const onlyWishlist = params.get("wishlist") === "1";
-  const [cat, setCat] = useState<string>("All");
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState("featured");
 
-  const effectiveCat = cat !== "All" ? cat : urlCat && (CATS as readonly string[]).includes(urlCat) ? urlCat : "All";
-  const effectiveQ = (q || urlQ).toLowerCase();
-
-  const list = useMemo(() => {
-    let items = products.filter((p) =>
-      (effectiveCat === "All" || p.category === effectiveCat) &&
-      (!onlyWishlist || wishlist.includes(p.id)) &&
-      (p.name + " " + p.team + " " + p.category).toLowerCase().includes(effectiveQ)
-    );
-    if (sort === "price-low") items = [...items].sort((a, b) => a.price - b.price);
-    if (sort === "price-high") items = [...items].sort((a, b) => b.price - a.price);
-    if (sort === "newest") items = [...items].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-    return items;
-  }, [products, effectiveCat, effectiveQ, sort, onlyWishlist, wishlist]);
-
+function Featured() {
+  const { products, productsLoading } = useShop();
+  const featured = products.filter((p) => p.featured);
+  const list = (featured.length > 0 ? featured : products).slice(0, 4);
   return (
-    <section id="shop" className="mx-auto max-w-7xl scroll-mt-36 px-4 py-14 sm:py-16">
+    <section className="mx-auto max-w-7xl px-4 py-14 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <SectionHead
-          eyebrow="The Collection"
-          title={onlyWishlist ? "My Wishlist" : "Shop Jerseys"}
-          note={products.length === 0 ? "Player-version quality · prices in BDT, cash on delivery." : `${list.length} premium kit${list.length !== 1 ? "s" : ""} · player-version quality · prices in BDT, cash on delivery.`}
-        />
-        <Reveal delay={0.1} className="flex flex-wrap gap-2">
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search team or jersey…"
-              className="rounded-full border border-black/10 bg-white py-2.5 pl-9 pr-4 text-sm shadow-card outline-none transition focus:border-brand" />
-          </div>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}
-            className="rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm font-medium shadow-card outline-none transition focus:border-brand">
-            <option value="featured">Sort: Featured</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="price-high">Price: High to Low</option>
-            <option value="newest">Newest First</option>
-          </select>
+        <SectionHead eyebrow="The Collection" title="Featured Jerseys"
+          note="Player-version quality · prices in BDT, cash on delivery." />
+        <Reveal delay={0.1}>
+          <Link href="/shop" className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">
+            Shop All <ArrowRight size={16} />
+          </Link>
         </Reveal>
       </div>
-      <Reveal delay={0.05} className="mt-6 flex flex-wrap gap-2">
-        {CATS.map((c) => (
-          <motion.button key={c} whileTap={{ scale: 0.95 }} onClick={() => setCat(c)}
-            className={`rounded-full px-5 py-2.5 text-sm font-bold transition-colors duration-300 ${effectiveCat === c ? "bg-brand text-white shadow" : "border border-black/10 bg-white hover:border-brand hover:text-brand"}`}>
-            {c}
-          </motion.button>
-        ))}
-      </Reveal>
       {productsLoading ? (
-        <div className="grid grid-cols-2 gap-4 py-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-label="Loading products">
+        <div className="grid grid-cols-2 gap-4 py-8 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-label="Loading products">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="animate-pulse overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
               <div className="aspect-square bg-black/[0.06]" />
@@ -92,28 +51,15 @@ function Shop() {
             </div>
           ))}
         </div>
-      ) : productsError ? (
-        <p className="mx-auto my-10 max-w-lg rounded-2xl bg-red-50 px-6 py-8 text-center text-sm font-medium text-accent">
-          Products could not be loaded right now. Please refresh the page in a moment.
-        </p>
       ) : list.length === 0 ? (
         <Reveal className="mx-auto my-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-6 py-14 text-center shadow-card">
-          <PackageOpen size={44} className="mx-auto text-brand/50" />
-          <p className="mt-4 font-display text-xl font-extrabold">
-            {products.length === 0 ? "No products yet" : onlyWishlist ? "Your wishlist is empty" : "No jerseys found"}
-          </p>
+          <p className="font-display text-xl font-extrabold">No products yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/60">
-            {products.length === 0
-              ? "New jerseys are coming soon. Join the drop alerts below and be first to know when the collection goes live."
-              : onlyWishlist
-                ? "Tap the heart on any jersey to save it here for later."
-                : "Try another search or category."}
+            New jerseys are coming soon. Browse the shop or contact us to be first to know.
           </p>
-          {products.length === 0 && (
-            <a href="#newsletter" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark">
-              Get Drop Alerts <ArrowRight size={16} />
-            </a>
-          )}
+          <Link href="/shop" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark">
+            Go to Shop <ArrowRight size={16} />
+          </Link>
         </Reveal>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
@@ -134,11 +80,7 @@ const TRUST = [
 export default function Home() {
   const [subscribed, setSubscribed] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const catCards = [
-    { name: "Club Jerseys", note: "Your favourite club kits", image: "/images/real-madrid-home.jpg" },
-    { name: "National Team", note: "Country colours, matchday pride", image: "/images/bangladesh-home.jpg" },
-    { name: "Retro", note: "Timeless classics for collectors", image: "/images/ac-milan-retro.jpg" },
-  ];
+  const catCards = CATEGORIES;
 
   return (
     <>
@@ -168,12 +110,12 @@ export default function Home() {
               cash on delivery, delivered anywhere in Bangladesh.
             </motion.p>
             <motion.div variants={fadeUp} className="mt-8 flex flex-wrap gap-3">
-              <motion.a href="#shop" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+              <motion.a href="/shop" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                 className="inline-flex items-center gap-2 rounded-xl bg-accent px-7 py-3.5 font-bold shadow-lift transition-colors hover:bg-accent-dark">
                 Shop the Collection <ArrowRight size={18} />
               </motion.a>
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Link href="/?cat=National%20Team#shop"
+                <Link href="/category/national-team"
                   className="inline-flex rounded-xl border border-white/40 bg-white/5 px-7 py-3.5 font-bold backdrop-blur transition hover:bg-white/15">
                   National Team Kits
                 </Link>
@@ -206,11 +148,11 @@ export default function Home() {
       {/* ---------- Categories ---------- */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:pt-16">
         <SectionHead eyebrow="Find Your Kit" title="Shop by Category" />
-        <div className="mt-8 grid gap-4 sm:grid-cols-3 sm:gap-5">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {catCards.map((c, i) => {
             return (
               <Reveal key={c.name} delay={i * 0.1}>
-                <Link href={`/?cat=${encodeURIComponent(c.name)}#shop`}
+                <Link href={`/category/${c.slug}`}
                   className="group relative block overflow-hidden rounded-2xl shadow-card transition-shadow duration-300 hover:shadow-lift">
                   {(
                     // eslint-disable-next-line @next/next/no-img-element
@@ -234,9 +176,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Suspense fallback={<p className="py-16 text-center text-ink/50">Loading shop…</p>}>
-        <Shop />
-      </Suspense>
+      <Featured />
 
       {/* ---------- Why us + How to order ---------- */}
       <section className="bg-brand text-white">
@@ -294,7 +234,7 @@ export default function Home() {
           <SectionHead eyebrow="Good to Know" title="Frequently Asked Questions" />
         </div>
         <div className="mt-8 space-y-3">
-          {faqs.map((f, i) => {
+          {faqs.slice(0, 3).map((f, i) => {
             const open = openFaq === i;
             return (
               <Reveal key={f.q} delay={i * 0.05} className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-card">
@@ -317,10 +257,15 @@ export default function Home() {
             );
           })}
         </div>
+        <Reveal className="mt-7 text-center">
+          <Link href="/faq" className="inline-flex items-center gap-2 rounded-xl border border-black/15 bg-white px-5 py-2.5 text-sm font-bold transition hover:border-brand hover:text-brand">
+            All Questions <ArrowRight size={16} />
+          </Link>
+        </Reveal>
       </section>
 
       {/* ---------- Newsletter ---------- */}
-      <section id="newsletter" className="mx-auto max-w-7xl scroll-mt-36 px-4 pb-4">
+      <section className="mx-auto max-w-7xl px-4 pb-4">
         <Reveal className="relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-center text-white sm:py-14">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/hero.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-25" />

@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, PackageSearch } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
 import { createOrder } from "@/lib/api";
 import { useAuth, userDisplayName } from "@/lib/auth";
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { cart, products, cartTotal, clearCart } = useShop();
   const { user } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", phone: "", address: "", area: "inside", payment: "Cash on Delivery" as Order["payment"], note: "" });
@@ -21,7 +22,6 @@ export default function CheckoutPage() {
       email: f.email || user.email || "",
     }));
   }, [user]);
-  const [placed, setPlaced] = useState<Order | null>(null);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
   const delivery = form.area === "inside" ? 60 : 120;
@@ -50,8 +50,11 @@ export default function CheckoutPage() {
         deliveryCharge: delivery,
         total,
       });
-      setPlaced(order);
+      try {
+        sessionStorage.setItem("jr-last-order", JSON.stringify(order));
+      } catch {}
       clearCart();
+      router.push(`/checkout/success?code=${encodeURIComponent(order.code)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place the order. Please try again.");
     } finally {
@@ -59,27 +62,10 @@ export default function CheckoutPage() {
     }
   };
 
-  if (placed) return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <CheckCircle2 size={64} className="mx-auto text-brand" />
-      <h1 className="mt-4 text-3xl font-extrabold">Order Placed!</h1>
-      <p className="mt-3 text-ink/70">
-        Dhonnobad, {placed.customer}. Your order <span className="font-bold text-brand">{placed.code}</span> is confirmed
-        for <span className="font-bold">{taka(placed.total)}</span> ({placed.payment}).
-        We will call {placed.phone} to confirm before dispatch.
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href={`/track?id=${placed.code}`} className="flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-white"><PackageSearch size={18} /> Track Order</Link>
-        <Link href="/#shop" className="rounded-lg border border-black/20 bg-white px-5 py-3 font-semibold">Continue Shopping</Link>
-        {user && <Link href="/account" className="rounded-lg border border-black/20 bg-white px-5 py-3 font-semibold">My Orders</Link>}
-      </div>
-    </div>
-  );
-
   if (cart.length === 0) return (
     <div className="py-24 text-center">
       <p className="text-xl font-bold">Your cart is empty</p>
-      <Link href="/#shop" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white">Shop Jerseys</Link>
+      <Link href="/shop" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white">Shop Jerseys</Link>
     </div>
   );
 
@@ -92,7 +78,7 @@ export default function CheckoutPage() {
           <section className="rounded-2xl border border-black/[0.06] bg-white shadow-card p-6">
             <h2 className="font-bold">Delivery Information</h2>
             {user ? (
-              <p className="mt-2 text-sm text-ink/60">Ordering as <b>{user.email}</b> — this order will appear in <Link href="/account" className="font-semibold text-brand hover:underline">My Orders</Link>.</p>
+              <p className="mt-2 text-sm text-ink/60">Ordering as <b>{user.email}</b> — this order will appear in <Link href="/account/orders" className="font-semibold text-brand hover:underline">My Orders</Link>.</p>
             ) : (
               <p className="mt-2 text-sm text-ink/60">Guest checkout is fine. <Link href="/login?next=/checkout" className="font-semibold text-brand hover:underline">Log in</Link> to save this order to your account.</p>
             )}

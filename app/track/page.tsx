@@ -9,7 +9,7 @@ const STEPS = ["pending", "confirmed", "shipped", "delivered"] as const;
 
 function Tracker() {
   const params = useSearchParams();
-  const [code, setCode] = useState(params.get("id") ?? "");
+  const [code, setCode] = useState(params.get("code") ?? params.get("id") ?? "");
   const [phone, setPhone] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
   const [searched, setSearched] = useState(false);
