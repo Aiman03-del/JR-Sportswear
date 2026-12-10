@@ -180,9 +180,32 @@ Supabase (Postgres + Storage + Auth)
 
 Product photos are resized to max 1200px and converted to WebP (quality
 0.82) in the browser before upload (`lib/image.ts`), so each photo is
-~100–300KB — the free 1GB Supabase Storage bucket holds thousands of
-jersey photos. If storage ever runs out, move photos to Cloudinary or
-Cloudflare R2 and paste their URLs in the product form instead.
+~100–300KB.
+
+### Image storage: ImageKit (preferred) + Supabase fallback
+
+Admin photo/logo uploads go to **ImageKit** when its env vars are set —
+the free plan gives **3GB storage + 20GB monthly bandwidth** with CDN
+delivery and on-the-fly transformations, which beats Supabase free
+storage (1GB + 5GB egress) for product photos. Products, orders and
+users stay in Supabase; only the image files live on ImageKit, and the
+delivered ImageKit URL is saved on the product/settings row.
+
+Set in Vercel (and `.env.local` for local dev, see `.env.example`):
+
+- `NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT` — e.g. `https://ik.imagekit.io/<id>`
+- `NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY`
+- `IMAGEKIT_PRIVATE_KEY` — **server-only**, never `NEXT_PUBLIC_`. It is
+  used only by `app/api/imagekit/auth/route.ts`, which signs one-time
+  upload parameters after verifying the signed-in user is the admin
+  (`NEXT_PUBLIC_ADMIN_EMAIL`); everyone else gets 401/403.
+
+Uploads land in `/jr-sportswear/products` (logo: `/jr-sportswear/logo`)
+and are delivered with `tr=w-1200,q-82,f-auto`. If the ImageKit env
+vars are missing or an upload fails, `lib/api.ts` automatically falls
+back to the Supabase Storage `product-images` bucket, so the admin
+panel keeps working either way. Pasting any image URL in the product
+form also still works.
 
 ## Deployment
 

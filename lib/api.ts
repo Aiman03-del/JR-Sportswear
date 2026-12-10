@@ -1,4 +1,5 @@
 import { getSupabase, SUPABASE_NOT_CONFIGURED } from "./supabase";
+import { isImageKitConfigured, uploadToImageKit } from "./imagekit";
 import { slugify, type Order, type OrderStatus, type Product } from "./types";
 import { site } from "./site";
 
@@ -150,8 +151,25 @@ export async function deleteProduct(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Upload an image to the public `product-images` bucket; returns its public URL. */
+/**
+ * Upload an image and return its public URL.
+ * ImageKit (3GB storage / 20GB bandwidth free) is preferred when its env
+ * vars are set; on any ImageKit failure — or when it is not configured —
+ * this falls back to the Supabase Storage `product-images` bucket so
+ * uploads keep working either way.
+ */
 export async function uploadImage(file: File, prefix = "product"): Promise<string> {
+  if (isImageKitConfigured) {
+    try {
+      const folder = prefix === "logo" ? "/jr-sportswear/logo" : "/jr-sportswear/products";
+      return await uploadToImageKit(file, folder);
+    } catch (e) {
+      console.warn(
+        "ImageKit upload failed, falling back to Supabase Storage:",
+        e instanceof Error ? e.message : e
+      );
+    }
+  }
   const sb = requireSupabase();
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const path = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;

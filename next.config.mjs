@@ -21,6 +21,15 @@ const securityHeaders = [
 
 const nextConfig = {
   poweredByHeader: false,
+  // Product/logo photos live on ImageKit (preferred) or Supabase Storage.
+  // The UI currently uses plain <img>, but allow next/image for these
+  // hosts so it can be adopted without config changes.
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "ik.imagekit.io" },
+      { protocol: "https", hostname: "*.supabase.co" },
+    ],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

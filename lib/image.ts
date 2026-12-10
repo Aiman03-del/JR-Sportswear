@@ -1,6 +1,7 @@
 // Client-side image optimization before upload: resize + WebP conversion
 // in the browser, so each jersey photo lands around 100–300KB instead of
-// several MB. Supabase free storage (1GB) then holds thousands of photos.
+// several MB. ImageKit free storage (3GB) then holds tens of thousands
+// of photos (Supabase Storage fallback: 1GB, still thousands).
 
 export interface OptimizedImage {
   file: File;
