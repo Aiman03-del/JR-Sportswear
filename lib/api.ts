@@ -92,9 +92,9 @@ export interface ProductInput {
   image: string;
 }
 
-const productPayload = (p: ProductInput) => ({
+const productPayload = (p: ProductInput, slug = slugify(p.name)) => ({
   name: p.name.trim(),
-  slug: slugify(p.name),
+  slug: slug || "product",
   team: p.team.trim() || null,
   category: p.category,
   price: Math.round(p.price),
@@ -126,11 +126,23 @@ export async function fetchProducts(): Promise<Product[]> {
   return (data as ProductRow[]).map(toProduct);
 }
 
+/** Insert a product, suffixing the slug (-2, -3, …) on conflict so bulk
+ *  adding many similar jerseys never fails on the unique slug. */
 export async function createProduct(input: ProductInput): Promise<Product> {
   const sb = requireSupabase();
-  const { data, error } = await sb.from("products").insert(productPayload(input)).select().single();
-  if (error) throw new Error(error.message);
-  return toProduct(data as ProductRow);
+  const base = slugify(input.name) || "product";
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const slug = attempt === 0 ? base : `${base}-${attempt + 1}`;
+    const { data, error } = await sb
+      .from("products")
+      .insert(productPayload(input, slug))
+      .select()
+      .single();
+    if (!error) return toProduct(data as ProductRow);
+    // 23505 = unique violation (slug already taken): try next suffix.
+    if (error.code !== "23505") throw new Error(error.message);
+  }
+  throw new Error(`Could not create a unique URL for "${input.name}". Rename it slightly and retry.`);
 }
 
 export async function updateProduct(id: string, input: ProductInput): Promise<Product> {

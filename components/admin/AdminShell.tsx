@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  AlertTriangle, ChevronRight, ExternalLink, LayoutDashboard, Loader2, LogOut,
+  AlertTriangle, ChevronRight, ExternalLink, Layers, LayoutDashboard, Loader2, LogOut,
   Mail, Menu, Package, PlusCircle, Search, Settings, ShieldAlert, ShoppingBag,
   Store, X,
 } from "../icons";
@@ -25,6 +25,7 @@ const NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Add Product", href: "/admin/products/new", icon: PlusCircle },
+  { label: "Bulk Add", href: "/admin/products/bulk", icon: Layers },
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
@@ -41,6 +42,8 @@ function breadcrumb(pathname: string): { label: string; href?: string }[] {
   if (pathname === "/admin/products") return [{ label: "Products" }];
   if (pathname === "/admin/products/new")
     return [{ label: "Products", href: "/admin/products" }, { label: "Add Product" }];
+  if (pathname === "/admin/products/bulk")
+    return [{ label: "Products", href: "/admin/products" }, { label: "Bulk Add" }];
   if (/^\/admin\/products\/[^/]+\/edit$/.test(pathname))
     return [{ label: "Products", href: "/admin/products" }, { label: "Edit Product" }];
   if (pathname === "/admin/orders") return [{ label: "Orders" }];

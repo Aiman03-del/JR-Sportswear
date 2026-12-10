@@ -57,6 +57,28 @@ Authentic **Supabase Auth** — no demo login anywhere.
 - Dashboard: real revenue / orders / products / customers from Supabase
   (zero when empty). Products: add / edit / delete + photo upload.
   Orders: list + status change — customers see it on Track Order / My Orders.
+- **Bulk Add** (`/admin/products/bulk`): drop/select **many jersey photos
+  at once** — each becomes an editable row (name auto-suggested from the
+  filename, team/category guessed), a toolbar applies category/price/
+  stock/sizes to all rows, and **Upload & Publish All** optimizes +
+  uploads each photo (ImageKit/Supabase fallback) and inserts all
+  products with unique slugs, with per-item + overall progress. Failed
+  rows stay editable for retry. **CSV import** (sample template
+  downloadable on the page; columns: `name, team, category, price,
+  old_price, stock, image_url, description, badge, featured, sizes`)
+  creates rows the same way, and **Export CSV** on the Products page
+  downloads the current catalogue in that format.
+- **AI assist (optional, free):** "AI দিয়ে সাজান" / "AI Fill All" buttons
+  (bulk rows + single product form) generate a polished name, team,
+  category, badge and a Bangla+English description via **Google Gemini's
+  free tier**. Get a free key at <https://aistudio.google.com/apikey>
+  and set **`GEMINI_API_KEY`** in Vercel env (server-only, never
+  `NEXT_PUBLIC_`; optional `GEMINI_MODEL`, default `gemini-2.5-flash`
+  with `gemini-2.0-flash` fallback). The route
+  (`app/api/ai/product-assist`) verifies the admin session server-side,
+  so only the admin can spend the quota. Without the key the buttons
+  show a clear "AI key সেট করা নেই" notice and everything else —
+  filename-based names, manual descriptions — keeps working.
 
 ### Google OAuth setup (one time, dashboards)
 

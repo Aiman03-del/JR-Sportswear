@@ -2,7 +2,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ExternalLink, Loader2, Package, Pencil, Plus, Search, SearchX, Star, Trash2 } from "../../../components/icons";
+import { Download, ExternalLink, Layers, Loader2, Package, Pencil, Plus, Search, SearchX, Star, Trash2 } from "../../../components/icons";
+import { downloadTextFile, productsToCsv } from "@/lib/bulk";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -11,7 +12,7 @@ import {
 import { CATEGORIES, taka, type Product } from "@/lib/types";
 import { deleteProduct, fetchProducts } from "@/lib/api";
 import {
-  btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
+  btnGhost, btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
 
 function StockBadge({ stock }: { stock: number }) {
@@ -116,9 +117,24 @@ function ProductsInner() {
         title="Products"
         subtitle="Saved to Supabase — every change appears on the storefront for all visitors."
         action={
-          <Link href="/admin/products/new" className={btnPrimary}>
-            <Plus size={17} aria-hidden /> Add Product
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                downloadTextFile("jr-sportswear-products.csv", productsToCsv(products));
+                toast.success("CSV export হলো", { description: `${products.length}টা প্রোডাক্ট` });
+              }}
+              disabled={!products.length}
+              className={`${btnGhost} disabled:opacity-50`}
+            >
+              <Download size={16} aria-hidden /> Export CSV
+            </button>
+            <Link href="/admin/products/bulk" className={btnGhost}>
+              <Layers size={16} aria-hidden /> Bulk Add
+            </Link>
+            <Link href="/admin/products/new" className={btnPrimary}>
+              <Plus size={17} aria-hidden /> Add Product
+            </Link>
+          </div>
         }
       />
       {error && <ErrorBanner message={error} />}

@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2, Package, Save, Star, X } from "../icons";
+import { ImagePlus, Loader2, Package, Save, Sparkles, Star, X } from "../icons";
+import { aiProductAssist, AiNotConfiguredError } from "@/lib/ai-assist";
 import { CATEGORIES, slugify, taka, type Product } from "@/lib/types";
 import { createProduct, updateProduct, uploadProductImage, type ProductInput } from "@/lib/api";
 import { btnBrand, btnGhost, Card, CardHeader, Field, inputCls } from "@/components/admin/ui";
@@ -20,15 +21,16 @@ const blank: FormState = {
 };
 
 function Section({
-  title, subtitle, children,
+  title, subtitle, children, action,
 }: {
   title: string;
   subtitle: string;
   children: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <Card className="overflow-hidden">
-      <CardHeader title={title} subtitle={subtitle} />
+      <CardHeader title={title} subtitle={subtitle} action={action} />
       <div className="grid gap-5 px-5 py-5 sm:grid-cols-2">{children}</div>
     </Card>
   );
@@ -52,6 +54,36 @@ export default function ProductForm({ existing }: { existing?: Product }) {
   const [uploading, setUploading] = useState(false);
   const [photoInfo, setPhotoInfo] = useState("");
   const [formError, setFormError] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+
+  const aiFill = async () => {
+    if (!form.name.trim()) {
+      toast.error("আগে প্রোডাক্টের নাম দিন", { description: "নাম থেকে AI description সাজিয়ে দেবে।" });
+      return;
+    }
+    setAiBusy(true);
+    try {
+      const s = await aiProductAssist({ name: form.name, team: form.team, category: form.category });
+      set({
+        name: s.name || form.name,
+        team: s.team || form.team,
+        category: s.category || form.category,
+        badge: form.badge || s.badge,
+        description: s.description || form.description,
+      });
+      toast.success("AI দিয়ে সাজানো হলো", { description: "নাম আর description দেখে ঠিক করে নিন।" });
+    } catch (e) {
+      if (e instanceof AiNotConfiguredError) {
+        toast.error("AI key সেট করা নেই", {
+          description: "Google AI Studio থেকে ফ্রি GEMINI_API_KEY নিয়ে Vercel env-তে বসালে AI Fill কাজ করবে।",
+        });
+      } else {
+        toast.error("AI Fill হয়নি", { description: e instanceof Error ? e.message : "আবার চেষ্টা করুন।" });
+      }
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -182,7 +214,20 @@ export default function ProductForm({ existing }: { existing?: Product }) {
             </Field>
           </Section>
 
-          <Section title="Description" subtitle="Fabric, fit and anything buyers should know">
+          <Section
+            title="Description"
+            subtitle="Fabric, fit and anything buyers should know"
+            action={
+              <button
+                type="button" onClick={aiFill} disabled={aiBusy}
+                className={`${btnBrand} px-3.5 py-2 text-[13px]`}
+                title="AI দিয়ে নাম, team আর description সাজান"
+              >
+                {aiBusy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Sparkles size={15} aria-hidden />}
+                AI দিয়ে সাজান
+              </button>
+            }
+          >
             <Field label="Product Description" className="sm:col-span-2">
               <textarea
                 rows={4} value={form.description}
