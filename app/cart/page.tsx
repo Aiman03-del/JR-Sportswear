@@ -16,7 +16,7 @@ export default function CartPage() {
   const { settings } = useSiteSettings();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:py-14">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
       <h1 className="flex items-center gap-2.5 font-display text-3xl font-extrabold tracking-tight">
         <ShoppingBag className="text-brand" /> Your Cart
         {cart.length > 0 && (
@@ -38,7 +38,7 @@ export default function CartPage() {
           </Link>
         </div>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
+        <div className="mt-10 grid gap-8 lg:gap-10 lg:grid-cols-[1fr_340px]">
           <div>
             <AnimatePresence initial={false}>
               {cart.map((item) => {

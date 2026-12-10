@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function ShopPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:py-14">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
       <PageHead
         eyebrow="The Collection"
         title="Shop Jerseys"
         note="Player-version quality · prices in BDT · cash on delivery."
       />
-      <div className="mt-8">
+      <div className="mt-10">
         <Suspense fallback={<p className="py-16 text-center text-ink/50">Loading shop…</p>}>
           <ProductGrid />
         </Suspense>

@@ -71,7 +71,7 @@ export default function BulkAdd() {
   const addFiles = (files: FileList | File[]) => {
     const images = Array.from(files).filter((f) => f.type.startsWith("image/"));
     if (!images.length) {
-      toast.error("কোনো ছবি পাওয়া যায়নি", { description: "JPG/PNG/WebP ছবি সিলেক্ট করুন।" });
+      toast.error("No images found", { description: "Select JPG, PNG or WebP images." });
       return;
     }
     const added = images.map((file) => {
@@ -83,8 +83,8 @@ export default function BulkAdd() {
       });
     });
     setRows((rs) => [...rs, ...added]);
-    toast.success(`${added.length}টা ছবি যোগ হলো`, {
-      description: "নাম/দাম ঠিক করে Publish All চাপুন।",
+    toast.success(`${added.length} images added`, {
+      description: "Check the names and prices, then press Publish All.",
     });
   };
 
@@ -93,8 +93,8 @@ export default function BulkAdd() {
     try {
       const parsed = csvToProductRows(await file.text());
       if (!parsed.length) {
-        toast.error("CSV-তে প্রোডাক্ট পাওয়া যায়নি", {
-          description: "Sample CSV ডাউনলোড করে ওই ফরম্যাটে সাজান।",
+        toast.error("No products found in the CSV", {
+          description: "Download the sample CSV and format yours the same way.",
         });
         return;
       }
@@ -109,25 +109,25 @@ export default function BulkAdd() {
           })
         ),
       ]);
-      toast.success(`CSV থেকে ${parsed.length}টা প্রোডাক্ট যোগ হলো`);
+      toast.success(`${parsed.length} products added from CSV`);
     } catch {
-      toast.error("CSV পড়া যায়নি", { description: "ফাইলটা ঠিক CSV কিনা দেখুন।" });
+      toast.error("Could not read the CSV", { description: "Check that the file is a valid CSV." });
     }
   };
 
   const applyToAll = (field: "category" | "price" | "stock" | "sizesText") => {
     const value = bulk[field].trim();
     if (!value) {
-      toast.error("আগে মানটা লিখুন", { description: "Bulk toolbar-এ মান দিয়ে Apply চাপুন।" });
+      toast.error("Enter a value first", { description: "Enter a value in the bulk toolbar, then press Apply." });
       return;
     }
     setRows((rs) => rs.map((r) => (r.status === "done" ? r : { ...r, [field]: value })));
-    toast.success("সব row-তে বসানো হলো");
+    toast.success("Applied to all rows");
   };
 
   const aiFillRow = async (row: BulkRow): Promise<boolean> => {
     if (!row.name.trim()) {
-      toast.error("আগে প্রোডাক্টের নাম দিন");
+      toast.error("Enter a product name first");
       return false;
     }
     patchRow(row.id, { aiBusy: true });
@@ -145,12 +145,12 @@ export default function BulkAdd() {
     } catch (e) {
       patchRow(row.id, { aiBusy: false });
       if (e instanceof AiNotConfiguredError) {
-        toast.error("AI key সেট করা নেই", {
-          description: "Google AI Studio থেকে ফ্রি GEMINI_API_KEY নিয়ে Vercel env-তে বসালে AI Fill কাজ করবে। এখন ফাইলের নাম থেকেই নাম সাজানো আছে।",
+        toast.error("AI key is not set", {
+          description: "Get a free GEMINI_API_KEY from Google AI Studio and add it to your Vercel environment variables to enable AI Fill. For now, names have been generated from the file names.",
         });
       } else {
-        toast.error("AI Fill হয়নি", {
-          description: e instanceof Error ? e.message : "আবার চেষ্টা করুন।",
+        toast.error("AI Fill failed", {
+          description: e instanceof Error ? e.message : "Please try again.",
         });
       }
       return false;
@@ -160,7 +160,7 @@ export default function BulkAdd() {
   const aiFillAll = async () => {
     const targets = rows.filter((r) => r.status !== "done" && !r.description.trim() && r.name.trim());
     if (!targets.length) {
-      toast.info("সব row-তেই description আছে");
+      toast.info("Every row already has a description");
       return;
     }
     setAiAllBusy(true);
@@ -170,7 +170,7 @@ export default function BulkAdd() {
       else break; // e.g. no key / quota — stop instead of spamming errors
     }
     setAiAllBusy(false);
-    if (ok) toast.success(`AI দিয়ে ${ok}টা প্রোডাক্ট সাজানো হলো`);
+    if (ok) toast.success(`${ok} products filled in with AI`);
   };
 
   const rowValid = (r: BulkRow) => r.name.trim() !== "" && Number(r.price) > 0;
@@ -187,8 +187,8 @@ export default function BulkAdd() {
     const targets = rows.filter((r) => r.status !== "done");
     if (!targets.length) return;
     if (targets.some((r) => !rowValid(r))) {
-      toast.error("কিছু row-তে নাম/দাম বাকি", {
-        description: "লাল চিহ্ন দেওয়া ঘরগুলো পূরণ করুন, তারপর আবার Publish চাপুন।",
+      toast.error("Some rows are missing a name or price", {
+        description: "Fill in the fields marked in red, then press Publish again.",
       });
       return;
     }
@@ -222,10 +222,10 @@ export default function BulkAdd() {
       }
     }
     setPublishing(false);
-    if (ok) toast.success(`${ok}টা প্রোডাক্ট পাবলিশ হলো`, { description: "Shop-এ এখনই দেখা যাবে।" });
+    if (ok) toast.success(`${ok} products published`, { description: "They are now visible in the shop." });
     if (failed.length)
-      toast.error(`${failed.length}টা হয়নি — row গুলো রেখে দেওয়া হয়েছে`, {
-        description: "Error দেখে ঠিক করে আবার Publish All চাপুন।",
+      toast.error(`${failed.length} failed — those rows have been kept`, {
+        description: "Check the errors, fix them, then press Publish All again.",
       });
   };
 
@@ -233,7 +233,7 @@ export default function BulkAdd() {
     <>
       <PageHeader
         title="Bulk Add Products"
-        subtitle="একসাথে অনেক জার্সির ছবি দিন — নাম ফাইলের নাম থেকে অটো সাজানো হবে, দাম বসিয়ে এক ক্লিকে সব পাবলিশ। CSV দিয়েও যোগ করা যাবে, AI দিয়ে description-ও সাজানো যাবে।"
+        subtitle="Add many jersey photos at once — names are generated automatically from file names, then set prices and publish everything in one click. You can also add products by CSV and use AI to write descriptions."
         action={
           <Link href="/admin/products" className={btnGhost}>
             <Package size={16} aria-hidden /> All Products
@@ -261,12 +261,12 @@ export default function BulkAdd() {
               <UploadCloud size={26} aria-hidden />
             </span>
             <p className="font-display text-lg font-extrabold tracking-tight">
-              ছবিগুলো এখানে ছেড়ে দিন, বা ক্লিক করে সিলেক্ট করুন
+              Drop images here, or click to select
             </p>
             <p className="max-w-md text-sm text-ink/55">
-              একসাথে যত খুশি ছবি — প্রতিটা ছবি একটা প্রোডাক্ট হবে। ফাইলের নাম
-              সুন্দর হলে (যেমন <code className="font-semibold text-brand">real-madrid-home.jpg</code>)
-              প্রোডাক্টের নামও অটো ঠিক হয়ে যাবে।
+              Add as many images as you like — each image becomes one product. If the file name
+              is clear (for example <code className="font-semibold text-brand">real-madrid-home.jpg</code>)
+              the product name will be generated automatically too.
             </p>
             <input
               ref={fileRef} type="file" accept="image/*" multiple className="sr-only"
@@ -278,8 +278,8 @@ export default function BulkAdd() {
               <FileText size={17} className="text-brand" aria-hidden /> CSV Import
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-ink/55">
-              Excel/Google Sheets থেকে CSV বানিয়ে একসাথে অনেক প্রোডাক্ট যোগ করুন।
-              image_url থাকলে ছবি আপলোড লাগবে না।
+              Create a CSV from Excel or Google Sheets to add many products at once.
+              If image_url is provided, no image upload is needed.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button onClick={() => csvRef.current?.click()} className={btnBrand}>
@@ -299,8 +299,8 @@ export default function BulkAdd() {
             <p className="mt-4 flex items-start gap-2 rounded-xl bg-brand-light/70 px-3.5 py-3 text-xs leading-relaxed text-brand-dark">
               <Sparkles size={15} className="mt-0.5 shrink-0" aria-hidden />
               <span>
-                <b>AI Fill:</b> প্রতিটা row-তে বা একসাথে সব row-তে AI দিয়ে নাম,
-                team আর description সাজানো যাবে (ফ্রি Gemini key লাগবে)।
+                <b>AI Fill:</b> Use AI to write the name, team and description for each row,
+                or for all rows at once (a free Gemini key is required).
               </span>
             </p>
           </div>
@@ -312,8 +312,8 @@ export default function BulkAdd() {
           {/* Bulk-apply toolbar */}
           <Card className="mt-6 overflow-hidden">
             <CardHeader
-              title="সবগুলোতে একসাথে বসান"
-              subtitle={`${rows.length}টা প্রোডাক্ট · ${doneCount}টা পাবলিশ হয়েছে${invalidCount ? ` · ${invalidCount}টায় নাম/দাম বাকি` : ""}`}
+              title="Apply to all at once"
+              subtitle={`${rows.length} products · ${doneCount} published${invalidCount ? ` · ${invalidCount} missing name/price` : ""}`}
               action={
                 <button onClick={aiFillAll} disabled={aiAllBusy || publishing} className={btnBrand}>
                   {aiAllBusy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
@@ -336,7 +336,7 @@ export default function BulkAdd() {
                 </div>
               </div>
               <div>
-                <span className={labelCls}>Price (৳)</span>
+                <span className={labelCls}>Price (Tk)</span>
                 <div className="flex gap-2">
                   <input type="number" min={1} value={bulk.price} onChange={(e) => setBulk({ ...bulk, price: e.target.value })} className={smallInput} placeholder="1250" />
                   <button onClick={() => applyToAll("price")} className={btnGhost}>Apply</button>
@@ -433,7 +433,7 @@ export default function BulkAdd() {
                           />
                         </label>
                         <label>
-                          <span className={labelCls}>Price (৳) *</span>
+                          <span className={labelCls}>Price (Tk) *</span>
                           <input
                             type="number" min={1} value={row.price}
                             onChange={(e) => patchRow(row.id, { price: e.target.value })}
@@ -442,7 +442,7 @@ export default function BulkAdd() {
                           />
                         </label>
                         <label>
-                          <span className={labelCls}>Old Price (৳)</span>
+                          <span className={labelCls}>Old Price (Tk)</span>
                           <input type="number" min={0} value={row.oldPrice} onChange={(e) => patchRow(row.id, { oldPrice: e.target.value })} className={smallInput} placeholder="1550" />
                         </label>
                         <label>
@@ -473,7 +473,7 @@ export default function BulkAdd() {
                             rows={2} value={row.description}
                             onChange={(e) => patchRow(row.id, { description: e.target.value })}
                             className={`${smallInput} resize-y leading-relaxed`}
-                            placeholder="Premium fan version jersey — breathable fabric, regular fit… (AI Fill দিলে অটো লিখে দেবে)"
+                            placeholder="Premium fan version jersey — breathable fabric, regular fit… (AI Fill can write this automatically)"
                           />
                         </label>
                         {!row.file && (
@@ -482,7 +482,7 @@ export default function BulkAdd() {
                             <input
                               value={row.imageUrl}
                               onChange={(e) => patchRow(row.id, { imageUrl: e.target.value, preview: e.target.value })}
-                              className={smallInput} placeholder="https://… (ছবি না দিলেও পাবলিশ হবে, পরে যোগ করা যাবে)"
+                              className={smallInput} placeholder="https://… (you can publish without an image and add one later)"
                             />
                           </label>
                         )}
@@ -494,10 +494,10 @@ export default function BulkAdd() {
                       <button
                         onClick={() => aiFillRow(row)} disabled={row.aiBusy || done || publishing}
                         className={`${btnBrand} px-3 py-2 text-[13px]`}
-                        title="AI দিয়ে নাম, team আর description সাজান"
+                        title="Use AI to write the name, team and description"
                       >
                         {row.aiBusy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Sparkles size={15} aria-hidden />}
-                        AI দিয়ে সাজান
+                        AI Fill
                       </button>
                       <button
                         onClick={() => setRows((rs) => {
@@ -533,8 +533,8 @@ export default function BulkAdd() {
           <div className="sticky bottom-4 z-20 mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.07] bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:px-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-ink/60">
               <Layers size={16} className="text-brand" aria-hidden />
-              {pending.length}টা বাকি{doneCount ? ` · ${doneCount}টা পাবলিশ হয়েছে` : ""}
-              {invalidCount > 0 && <span className="font-bold text-accent">· {invalidCount}টায় নাম/দাম বাকি</span>}
+              {pending.length} remaining{doneCount ? ` · ${doneCount} published` : ""}
+              {invalidCount > 0 && <span className="font-bold text-accent">· {invalidCount} missing name/price</span>}
             </p>
             <div className="ml-auto flex gap-3">
               <button
@@ -555,7 +555,7 @@ export default function BulkAdd() {
 
       {rows.length === 0 && (
         <p className="mt-6 text-center text-sm text-ink/45">
-          এখনো কোনো প্রোডাক্ট যোগ হয়নি — উপরে ছবি ছেড়ে দিন বা CSV import করুন।
+          No products added yet — drop images above or import a CSV.
         </p>
       )}
     </>

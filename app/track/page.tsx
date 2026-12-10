@@ -41,7 +41,7 @@ function Tracker() {
     "w-full rounded-xl border border-black/15 bg-white px-4 py-3 outline-none focus:border-brand";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-14">
+    <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
       <h1 className="flex items-center gap-2 font-display text-3xl font-extrabold tracking-tight">
         <PackageSearch /> Track Your Order
       </h1>

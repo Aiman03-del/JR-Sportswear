@@ -17,8 +17,8 @@ export default function Footer() {
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <footer className="mt-16 bg-brand-dark text-white/80">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.4fr]">
+    <footer className="bg-brand-dark text-white/80">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:py-16 lg:gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.4fr]">
         <FooterBrand />
         <FooterLinkColumn
           title="Shop"

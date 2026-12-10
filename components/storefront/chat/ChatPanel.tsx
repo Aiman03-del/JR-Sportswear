@@ -7,11 +7,11 @@ import { useSiteSettings } from "@/lib/settings";
 export interface ChatMsg { role: "user" | "assistant"; text: string; }
 
 const CHIPS = [
-  "ডেলিভারি চার্জ কত?",
-  "Size guide",
-  "কাস্টম জার্সি বানাবো",
-  "অর্ডার Track করবো",
-  "পেমেন্ট কিভাবে?",
+  "What is the delivery charge?",
+  "What sizes do you have?",
+  "I want a custom jersey",
+  "How can I track my order?",
+  "How can I make payment?",
 ];
 
 function renderText(text: string) {
@@ -27,7 +27,7 @@ function renderText(text: string) {
 export function ChatPanel({ onClose }: { onClose: () => void }) {
   const { settings } = useSiteSettings();
   const [msgs, setMsgs] = useState<ChatMsg[]>([
-    { role: "assistant", text: "আসসালামু আলাইকুম! আমি JR Sportswear-এর সহকারী। জার্সি, দাম, সাইজ, ডেলিভারি বা কাস্টম জার্সি নিয়ে কি জানতে চান?" },
+    { role: "assistant", text: "Assalamu alaikum! I'm JR Assistant. Ask me anything about jerseys — prices, sizes, delivery or custom designs." },
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,12 +65,12 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
       const data = await res.json().catch(() => ({}));
       setMsgs((m) => [...m, {
         role: "assistant",
-        text: data.reply || `দুঃখিত, এখন উত্তর দিতে পারছি না। যোগাযোগ করুন: ${settings.phone}`,
+        text: data.reply || `Sorry, I can't reply right now. Please contact us: ${settings.phone}`,
       }]);
     } catch {
       setMsgs((m) => [...m, {
         role: "assistant",
-        text: `দুঃখিত, সংযোগে সমস্যা হচ্ছে। যোগাযোগ করুন: ${settings.phone}`,
+        text: `Sorry, there was a connection problem. Please contact us: ${settings.phone}`,
       }]);
     } finally {
       setBusy(false);
@@ -83,15 +83,15 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 24, scale: 0.97 }}
       transition={{ type: "spring", stiffness: 320, damping: 28 }}
-      className="fixed bottom-24 right-4 z-[70] flex h-[min(560px,calc(100dvh-120px))] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-lift"
-      role="dialog" aria-label="JR Sportswear chat assistant"
+      className="fixed bottom-[5.5rem] right-3 sm:bottom-24 sm:right-5 z-[70] flex h-[min(560px,calc(100dvh-120px))] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-lift"
+      role="dialog" aria-label="JR Assistant — ask me anything about jerseys"
     >
       <div className="speed-lines flex items-center gap-3 bg-brand-dark px-4 py-3 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.jpg" alt="" className="h-10 w-10 rounded-xl bg-white object-cover ring-2 ring-gold/70" />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="font-display text-sm font-black uppercase italic">JR <span className="text-gold">Sportswear</span></p>
-          <p className="text-[11px] text-white/70">সাধারণত সাথে সাথে উত্তর দেয়</p>
+          <p className="font-display text-sm font-black uppercase italic">JR <span className="text-gold">Assistant</span></p>
+          <p className="text-[11px] text-white/70">Ask me anything about jerseys · replies instantly</p>
         </div>
         <button onClick={onClose} aria-label="Close chat"
           className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold transition hover:bg-white/20">✕</button>
@@ -110,7 +110,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
         {busy && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-sm text-ink/60 shadow-sm">
-              <span className="motion-safe:animate-pulse">লিখছি…</span>
+              <span className="motion-safe:animate-pulse">Typing…</span>
             </div>
           </div>
         )}
@@ -132,12 +132,12 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
       >
         <input
           value={input} onChange={(e) => setInput(e.target.value)} maxLength={600}
-          placeholder="আপনার প্রশ্ন লিখুন…" aria-label="Chat message"
+          placeholder="Type your question…" aria-label="Chat message"
           className="min-w-0 flex-1 rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-cyan focus:ring-4 focus:ring-cyan/20"
         />
         <button type="submit" disabled={busy || !input.trim()}
           className="slash shrink-0 bg-accent px-5 py-2.5 text-sm font-extrabold uppercase italic text-white transition hover:bg-accent-dark disabled:opacity-50">
-          পাঠান
+          Send
         </button>
       </form>
     </motion.div>

@@ -9,7 +9,7 @@ import { useSiteSettings } from "@/lib/settings";
  * uploaded logo replaces the default everywhere.
  */
 export const DEFAULT_LOGO = "/logo.jpg";
-export function LogoMark({ className = "h-10 w-10" }: { className?: string }) {
+export function LogoMark({ className = "h-9 w-9 sm:h-10 sm:w-10" }: { className?: string }) {
   const { settings } = useSiteSettings();
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -38,7 +38,7 @@ export default function Logo({
       <LogoMark className={markClassName} />
       <span className="leading-tight">
         <span
-          className={`block whitespace-nowrap font-display text-base font-black uppercase italic tracking-tight sm:text-lg ${
+          className={`block whitespace-nowrap font-display text-[15px] font-black uppercase italic tracking-tight sm:text-lg ${
             dark ? "text-ink" : "text-white"
           }`}
         >
@@ -53,11 +53,11 @@ export default function Logo({
       </span>
     </>
   );
-  if (!href) return <span className="flex items-center gap-2.5">{inner}</span>;
+  if (!href) return <span className="flex min-w-0 items-center gap-2 sm:gap-2.5">{inner}</span>;
   return (
     <Link
       href={href}
-      className="flex items-center gap-2.5"
+      className="flex min-w-0 items-center gap-2 sm:gap-2.5"
       aria-label={`${settings.storeName} — home`}
     >
       {inner}

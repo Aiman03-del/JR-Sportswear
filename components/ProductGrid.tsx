@@ -136,7 +136,7 @@ export default function ProductGrid({
           </motion.div>
         </Reveal>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
           {list.map((p, i) => (
             <ProductCard key={p.id} product={p} index={i} />
           ))}
@@ -158,8 +158,8 @@ export function PageHead({
   return (
     <Reveal>
       <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
-      <h1 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-      {note && <p className="mt-2 max-w-xl text-sm text-ink/60">{note}</p>}
+      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+      {note && <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink/60">{note}</p>}
     </Reveal>
   );
 }

@@ -54,10 +54,10 @@ export default function AdminSubscribersPage() {
   return (
     <>
       <PageHeader title="Newsletter Subscribers"
-        subtitle="Footer থেকে যারা subscribe করেছে — email list এখানে জমা হয়।" />
+        subtitle="People who subscribed from the footer — their email list is collected here." />
       {error && <div className="mt-5"><ErrorBanner message={error} /></div>}
       {!available && !loading && (
-        <div className="mt-5"><ErrorBanner message="newsletter_subscribers table এখনো তৈরি হয়নি — Supabase-এ schema.sql-এর নতুন অংশ run করুন।" /></div>
+        <div className="mt-5"><ErrorBanner message="The newsletter_subscribers table has not been created yet — run the new section of schema.sql in Supabase." /></div>
       )}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
@@ -72,8 +72,8 @@ export default function AdminSubscribersPage() {
 
       <Card className="mt-5 overflow-hidden">
         {loading ? <SkeletonRows /> : rows.length === 0 ? (
-          <EmptyState icon={<Mail size={26} />} title="কোনো subscriber নেই"
-            text="Footer newsletter থেকে subscribe করলে email এখানে আসবে।" />
+          <EmptyState icon={<Mail size={26} />} title="No subscribers yet"
+            text="When someone subscribes to the footer newsletter, their email will appear here." />
         ) : (
           <ul className="divide-y divide-black/[0.06]">
             {rows.map((r) => (
@@ -105,8 +105,8 @@ export default function AdminSubscribersPage() {
       <AlertDialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Subscriber মুছে ফেলবেন?</AlertDialogTitle>
-            <AlertDialogDescription>{target?.email} list থেকে বাদ যাবে।</AlertDialogDescription>
+            <AlertDialogTitle>Delete this subscriber?</AlertDialogTitle>
+            <AlertDialogDescription>{target?.email} will be removed from the list.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

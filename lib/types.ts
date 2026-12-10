@@ -81,7 +81,7 @@ export interface Order {
   date: string;
 }
 
-export const taka = (n: number) => "৳" + n.toLocaleString("en-IN");
+export const taka = (n: number) => "Tk " + n.toLocaleString("en-IN");
 
 export const slugify = (s: string) =>
   s

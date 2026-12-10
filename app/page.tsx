@@ -19,8 +19,8 @@ function SectionHead({ eyebrow, title, note }: { eyebrow: string; title: string;
   return (
     <Reveal>
       <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
-      <h2 className="sport-heading mt-1.5 text-3xl sm:text-4xl">{title}</h2>
-      {note && <p className="mt-2 max-w-xl text-sm text-ink/60">{note}</p>}
+      <h2 className="sport-heading mt-2 text-3xl sm:text-4xl">{title}</h2>
+      {note && <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink/60">{note}</p>}
     </Reveal>
   );
 }
@@ -31,7 +31,7 @@ function Featured() {
   const featured = products.filter((p) => p.featured);
   const list = (featured.length > 0 ? featured : products).slice(0, 4);
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 sm:py-16">
+    <section className="mx-auto max-w-7xl px-4 py-16 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHead eyebrow="The Collection" title="Featured Jerseys"
           note="Player-version quality · prices in BDT, cash on delivery." />
@@ -54,7 +54,7 @@ function Featured() {
           </Link>
         </Reveal>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
           {list.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
         </div>
       )}
@@ -126,7 +126,7 @@ export default function Home() {
       {/* ---------- Trust bar ---------- */}
       <section className="border-b border-black/[0.06] bg-white">
         <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-40px" }}
-          className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 gap-y-6 px-4 py-8 lg:grid-cols-4">
+          className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:py-12 lg:grid-cols-4">
           {TRUST.map(({ icon: Icon, title, note }) => (
             <motion.div key={title} variants={fadeUp} className="flex items-start gap-3">
               <span className="rounded-xl bg-brand-light p-2.5 text-brand"><Icon size={21} /></span>
@@ -140,9 +140,9 @@ export default function Home() {
       </section>
 
       {/* ---------- Categories ---------- */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:pt-16">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:pt-20">
         <SectionHead eyebrow="Find Your Kit" title="Shop by Category" />
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {catCards.map((c, i) => {
             return (
               <Reveal key={c.name} delay={i * 0.1}>
@@ -174,11 +174,11 @@ export default function Home() {
 
       {/* ---------- Why us + How to order ---------- */}
       <section className="bg-brand text-white">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:py-20 lg:grid-cols-2 lg:gap-16">
           <div>
             <Reveal>
               <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold">Why JR Sportswear</p>
-              <h2 className="sport-heading mt-1.5 text-3xl sm:text-4xl">A small collection,<br />done properly.</h2>
+              <h2 className="sport-heading mt-2 text-3xl sm:text-4xl">A small collection,<br />done properly.</h2>
               <p className="mt-4 max-w-md leading-relaxed text-white/80">
                 We don&apos;t list hundreds of random kits. We stock a short, curated line of the jerseys
                 Bangladeshi fans actually wear — player-version fabric, clean stitching, true colours,
@@ -223,29 +223,29 @@ export default function Home() {
       </section>
 
       {/* ---------- Custom Jersey CTA ---------- */}
-      <section className="mx-auto max-w-7xl px-4 pb-14 sm:pb-16">
-        <Reveal className="speed-lines relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-white sm:px-12">
-          <div className="relative flex flex-wrap items-center gap-6">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:py-20">
+        <Reveal className="speed-lines relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-white sm:px-12 sm:py-16">
+          <div className="relative flex flex-wrap items-center gap-8">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.jpg" alt="JR Sportswear" className="h-24 w-24 rounded-3xl bg-white object-cover shadow-lift ring-2 ring-gold/70" />
             <div className="min-w-[240px] flex-1">
               <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-cyan">Custom Jersey</p>
-              <h2 className="sport-heading mt-1 text-3xl sm:text-4xl">নিজের নামে <span className="text-gold">জার্সি বানান</span></h2>
-              <p className="mt-2 max-w-xl text-white/80">নাম, নম্বর, টিমের logo — live preview দেখে নিজের মতো করে জার্সি অর্ডার করুন।</p>
+              <h2 className="sport-heading mt-1 text-3xl sm:text-4xl">Make a Jersey <span className="text-gold">With Your Name</span></h2>
+              <p className="mt-2 max-w-xl text-white/80">Your name, your number, your team logo — design it your way with a live preview and order in minutes.</p>
             </div>
             <Link href="/custom-jersey" className="slash inline-flex items-center gap-2 bg-accent px-8 py-3.5 font-bold uppercase italic shadow-lift transition hover:bg-accent-dark">
-              জার্সি বানান <ArrowRight size={18} />
+              Design Your Jersey <ArrowRight size={18} />
             </Link>
           </div>
         </Reveal>
       </section>
 
       {/* ---------- FAQ ---------- */}
-      <section className="mx-auto max-w-3xl px-4 pb-14 sm:pb-16">
+      <section className="mx-auto max-w-3xl px-4 pb-16 sm:pb-20">
         <div className="text-center">
           <SectionHead eyebrow="Good to Know" title="Frequently Asked Questions" />
         </div>
-        <div className="mt-8 space-y-3">
+        <div className="mt-10 space-y-3">
           {faqs.slice(0, 3).map((f, i) => {
             const open = openFaq === i;
             return (
@@ -277,8 +277,8 @@ export default function Home() {
       </section>
 
       {/* ---------- Newsletter ---------- */}
-      <section className="mx-auto max-w-7xl px-4 pb-4">
-        <Reveal className="relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-center text-white sm:py-14">
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:pb-20">
+        <Reveal className="relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-14 text-center text-white sm:py-16">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/hero.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-25" />
           <div className="relative">

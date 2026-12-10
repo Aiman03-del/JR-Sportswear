@@ -21,9 +21,9 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
   const cat = categoryBySlug(params.slug);
   if (!cat) notFound();
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:py-14">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
       <PageHead eyebrow="Category" title={cat.name} note={cat.note} />
-      <div className="mt-8">
+      <div className="mt-10">
         <Suspense fallback={<p className="py-16 text-center text-ink/50">Loading…</p>}>
           <ProductGrid fixedCategory={cat.name} />
         </Suspense>

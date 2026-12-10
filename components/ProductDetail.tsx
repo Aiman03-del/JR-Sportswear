@@ -30,14 +30,14 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const wished = wishlist.includes(product.id);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:py-14">
       <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm text-ink/50">
         <Link href="/" className="transition hover:text-brand">Home</Link> /{" "}
         <Link href={categoryHref(product.category)} className="transition hover:text-brand">{product.category}</Link> /{" "}
         <span className="font-medium text-ink">{product.team}</span>
       </motion.p>
 
-      <div className="mt-5 grid gap-10 lg:grid-cols-2">
+      <div className="mt-6 grid gap-10 lg:gap-14 lg:grid-cols-2">
         <motion.div
           initial={{ opacity: 0, y: 26 }}
           animate={{ opacity: 1, y: 0 }}
@@ -120,12 +120,12 @@ export default function ProductDetail({ slug }: { slug: string }) {
       <ProductReviews productId={product.id} />
 
       {related.length > 0 && (
-        <section className="mt-16">
+        <section className="mt-20">
           <Reveal>
             <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-accent">Keep Browsing</p>
             <h2 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight">You May Also Like</h2>
           </Reveal>
-          <div className="mt-7 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
             {related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
           </div>
         </section>

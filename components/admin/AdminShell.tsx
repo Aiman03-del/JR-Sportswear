@@ -80,8 +80,8 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("error") === "staff-restricted") {
-      toast.error("এই পেজ শুধু Admin-এর জন্য", {
-        description: "Staff Panel থেকে আপনার অনুমোদিত কাজগুলো করতে পারবেন।",
+      toast.error("This page is for Admins only", {
+        description: "You can do your permitted tasks from the Staff Panel.",
       });
       params.delete("error");
       const qs = params.toString();
@@ -394,7 +394,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
         </header>
 
         {/* Content */}
-        <main className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           {!isSupabaseConfigured && (
             <div className="mb-6 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm leading-relaxed text-amber-900 shadow-card">
               <AlertTriangle className="mt-0.5 shrink-0" size={19} aria-hidden />

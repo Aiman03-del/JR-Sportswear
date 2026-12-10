@@ -40,7 +40,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   useEffect(() => {
     if (authLoading || !user || redirected.current) return;
     redirected.current = true;
-    toast.info("আপনি ইতিমধ্যে লগইন করা আছেন");
+    toast.info("You are already logged in");
     const dest = params.get("next") ? next : isAdmin ? "/admin" : "/account";
     router.replace(dest);
   }, [authLoading, user, isAdmin, next, params, router]);

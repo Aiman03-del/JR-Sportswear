@@ -53,7 +53,7 @@ function AccountShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       {notAuthorized && !isAdmin && (
         <p className="mb-6 rounded-2xl bg-red-50 px-5 py-4 text-sm font-medium text-accent">
           That page is for the store admin only. You are signed in as {user.email}.

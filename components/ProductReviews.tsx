@@ -49,7 +49,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
         comment,
       });
       toast.success("Review submitted", {
-        description: "ধন্যবাদ! Approval-এর পর review-টা এখানে দেখাবে।",
+        description: "Thank you! Your review will appear here once it is approved.",
       });
       setComment("");
       setRating(5);
@@ -149,7 +149,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
                   required
                   rows={4}
                   maxLength={1000}
-                  placeholder="Jersey-র quality, fitting কেমন লাগলো লিখুন…"
+                  placeholder="Tell us about the jersey quality and fit…"
                   className="mt-1.5 w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm font-normal outline-none transition placeholder:text-ink/35 focus:border-brand focus:ring-4 focus:ring-brand/10"
                 />
               </label>
@@ -161,7 +161,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
                 {submitting ? "Submitting…" : "Submit review"}
               </button>
               <p className="text-center text-xs text-ink/50">
-                Review approval-এর পর প্রকাশ হবে।
+                Your review will be published after approval.
               </p>
             </form>
           )}

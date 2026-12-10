@@ -53,29 +53,29 @@ export default function AdminTeamPage() {
     e.preventDefault();
     const clean = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-      toast.error("সঠিক email দিন");
+      toast.error("Enter a valid email");
       return;
     }
     setBusy(true);
     try {
       await addTeamMember(clean, role, user?.email ?? "");
-      toast.success(`${clean} ${role === "admin" ? "Admin" : "Staff"} হিসেবে যোগ হলো`, {
-        description: "ওই email দিয়ে login করলেই panel খুলবে।",
+      toast.success(`${clean} added as ${role === "admin" ? "Admin" : "Staff"}`, {
+        description: "They can open the panel by logging in with that email.",
       });
       setEmail("");
       load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "যোগ করা যায়নি");
+      toast.error(err instanceof Error ? err.message : "Could not add team member");
     } finally { setBusy(false); }
   }
 
   return (
     <>
       <PageHeader title="Team — Admins & Staff"
-        subtitle="Admin = full access। Staff = products, orders, reviews, subscribers — settings/team/users/FAQ নয়। যাকে যোগ করবেন, তাকে ওই email দিয়েই login করতে হবে।" />
+        subtitle="Admin = full access. Staff = products, orders, reviews and subscribers — not settings, team, users or FAQs. Anyone you add must log in with that same email." />
       {error && <div className="mt-5"><ErrorBanner message={error} /></div>}
       {!available && !loading && (
-        <div className="mt-5"><ErrorBanner message="admins table এখনো তৈরি হয়নি — Supabase-এ schema.sql-এর নতুন অংশ run করুন।" /></div>
+        <div className="mt-5"><ErrorBanner message="The admins table has not been created yet — run the new section of schema.sql in Supabase." /></div>
       )}
 
       <Card className="mt-6 p-5">
@@ -101,8 +101,8 @@ export default function AdminTeamPage() {
 
       <Card className="mt-4 overflow-hidden">
         {loading ? <SkeletonRows /> : paged.length === 0 ? (
-          <EmptyState icon={<Users size={26} />} title="কেউ নেই"
-            text="উপরে email দিয়ে Admin বা Staff যোগ করুন।" />
+          <EmptyState icon={<Users size={26} />} title="No one yet"
+            text="Add an Admin or Staff member using an email above." />
         ) : (
           <ul className="divide-y divide-black/[0.06]">
             {paged.map((r) => {
@@ -117,7 +117,7 @@ export default function AdminTeamPage() {
                     <p className="truncate font-semibold">
                       {r.email}
                       {isOwner && <span className="ml-2 rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-gold-dark">Owner</span>}
-                      {isSelf && <span className="ml-2 text-xs font-bold text-ink/45">(আপনি)</span>}
+                      {isSelf && <span className="ml-2 text-xs font-bold text-ink/45">(You)</span>}
                     </p>
                     <p className="text-xs text-ink/50">
                       {r.role === "admin" ? "Admin — full access" : "Staff — limited access"}
@@ -131,16 +131,16 @@ export default function AdminTeamPage() {
                         { value: "staff", label: "Staff" },
                       ]}
                       onValueChange={async (v) => {
-                        if (isOwner) { toast.error("Owner-এর role বদলানো যাবে না"); return; }
+                        if (isOwner) { toast.error("The Owner's role cannot be changed"); return; }
                         if (v === "staff" && r.role === "admin" && adminCount <= 1) {
-                          toast.error("শেষ Admin-কে Staff করা যাবে না");
+                          toast.error("The last Admin cannot be changed to Staff");
                           return;
                         }
                         try {
                           await setTeamRole(r.email, v as "admin" | "staff");
-                          toast.success("Role বদলে গেছে");
+                          toast.success("Role updated");
                           load();
-                        } catch { toast.error("Role বদলানো যায়নি"); }
+                        } catch { toast.error("Could not change role"); }
                       }} />
                   </div>
                   {!isOwner && (
@@ -162,11 +162,11 @@ export default function AdminTeamPage() {
       <AlertDialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Team থেকে বাদ দেবেন?</AlertDialogTitle>
+            <AlertDialogTitle>Remove from team?</AlertDialogTitle>
             <AlertDialogDescription>
-              {target?.email} আর panel-এ ঢুকতে পারবে না।
+              {target?.email} will no longer be able to access the panel.
               {target && user?.email?.toLowerCase() === target.email
-                ? " সাবধান — এটা আপনার নিজের account!"
+                ? " Warning — this is your own account!"
                 : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -176,16 +176,16 @@ export default function AdminTeamPage() {
               onClick={async () => {
                 if (!target) return;
                 if (target.role === "admin" && adminCount <= 1) {
-                  toast.error("শেষ Admin-কে বাদ দেওয়া যাবে না");
+                  toast.error("The last Admin cannot be removed");
                   setTarget(null);
                   return;
                 }
                 try {
                   await removeTeamMember(target.email);
-                  toast.success("Team থেকে বাদ দেওয়া হলো");
+                  toast.success("Removed from team");
                   setTarget(null);
                   load();
-                } catch { toast.error("বাদ দেওয়া যায়নি"); }
+                } catch { toast.error("Could not remove team member"); }
               }}>
               Remove
             </AlertDialogAction>

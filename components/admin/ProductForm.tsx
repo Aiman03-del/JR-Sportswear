@@ -59,7 +59,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
 
   const aiFill = async () => {
     if (!form.name.trim()) {
-      toast.error("আগে প্রোডাক্টের নাম দিন", { description: "নাম থেকে AI description সাজিয়ে দেবে।" });
+      toast.error("Enter a product name first", { description: "AI will write the description from the name." });
       return;
     }
     setAiBusy(true);
@@ -72,14 +72,14 @@ export default function ProductForm({ existing }: { existing?: Product }) {
         badge: form.badge || s.badge,
         description: s.description || form.description,
       });
-      toast.success("AI দিয়ে সাজানো হলো", { description: "নাম আর description দেখে ঠিক করে নিন।" });
+      toast.success("Filled in with AI", { description: "Review the name and description and adjust as needed." });
     } catch (e) {
       if (e instanceof AiNotConfiguredError) {
-        toast.error("AI key সেট করা নেই", {
-          description: "Google AI Studio থেকে ফ্রি GEMINI_API_KEY নিয়ে Vercel env-তে বসালে AI Fill কাজ করবে।",
+        toast.error("AI key is not set", {
+          description: "Get a free GEMINI_API_KEY from Google AI Studio and add it to your Vercel environment variables to enable AI Fill.",
         });
       } else {
-        toast.error("AI Fill হয়নি", { description: e instanceof Error ? e.message : "আবার চেষ্টা করুন।" });
+        toast.error("AI Fill failed", { description: e instanceof Error ? e.message : "Please try again." });
       }
     } finally {
       setAiBusy(false);
@@ -179,8 +179,8 @@ export default function ProductForm({ existing }: { existing?: Product }) {
             </label>
           </Section>
 
-          <Section title="Pricing & Stock" subtitle="Prices in taka (৳), stock shown to customers">
-            <Field label="Price (৳) *" hint="Selling price customers pay">
+          <Section title="Pricing & Stock" subtitle="Prices in Bangladeshi taka (Tk), stock shown to customers">
+            <Field label="Price (Tk) *" hint="Selling price customers pay">
               <input
                 required type="number" min={1} value={form.price || ""}
                 onChange={(e) => set({ price: Number(e.target.value) })}
@@ -188,7 +188,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
               />
             </Field>
             <Field
-              label="Old Price (৳)"
+              label="Old Price (Tk)"
               hint={discount ? `Shows as ${discount}% off on the shop` : "Optional — shows a crossed-out price + discount"}
             >
               <input
@@ -220,10 +220,10 @@ export default function ProductForm({ existing }: { existing?: Product }) {
               <button
                 type="button" onClick={aiFill} disabled={aiBusy}
                 className={`${btnBrand} px-3.5 py-2 text-[13px]`}
-                title="AI দিয়ে নাম, team আর description সাজান"
+                title="Use AI to write the name, team and description"
               >
                 {aiBusy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Sparkles size={15} aria-hidden />}
-                AI দিয়ে সাজান
+                AI Fill
               </button>
             }
           >
@@ -299,7 +299,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
               </p>
               <p className="mt-2 flex items-baseline gap-2">
                 <span className="font-display text-xl font-black text-brand">
-                  {form.price ? taka(form.price) : "৳0"}
+                  {form.price ? taka(form.price) : "Tk 0"}
                 </span>
                 {form.oldPrice ? (
                   <span className="text-sm text-ink/40 line-through">{taka(form.oldPrice)}</span>

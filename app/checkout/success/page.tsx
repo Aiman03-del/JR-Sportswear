@@ -26,12 +26,12 @@ function Success() {
 
   const displayCode = order?.code || code;
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
+    <div className="mx-auto max-w-xl px-4 py-16 sm:py-24 text-center">
       <CheckCircle2 size={64} className="mx-auto text-brand" />
       <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">Order Placed!</h1>
       {displayCode ? (
         <p className="mt-3 leading-relaxed text-ink/70">
-          Dhonnobad{order ? `, ${order.customer}` : ""}. Your order{" "}
+          Thank you{order ? `, ${order.customer}` : ""}. Your order{" "}
           <span className="font-bold text-brand">{displayCode}</span>
           {order ? (
             <>
@@ -47,7 +47,7 @@ function Success() {
       )}
       {(settings.phone || settings.whatsappNumber) && (
         <p className="mt-5 text-sm text-ink/65">
-          কোনো প্রশ্ন থাকলে যোগাযোগ করুন:{" "}
+          If you have any questions, contact us:{" "}
           {settings.phone && <a className="font-bold text-accent" href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>{settings.phone}</a>}
           {settings.phone && settings.whatsappNumber && " · "}
           {settings.whatsappNumber && (

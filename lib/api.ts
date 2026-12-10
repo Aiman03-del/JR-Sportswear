@@ -762,7 +762,7 @@ export async function addTeamMember(email: string, role: "admin" | "staff", adde
   const { error } = await sb.from("admins")
     .insert({ email: email.trim().toLowerCase(), role, added_by: addedBy });
   if (error) {
-    if (error.code === "23505") throw new Error("এই email আগেই team-এ আছে।");
+    if (error.code === "23505") throw new Error("This email is already on the team.");
     throw new Error(error.message);
   }
 }

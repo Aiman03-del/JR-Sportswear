@@ -109,15 +109,15 @@ export default function AdminSettingsPage() {
                   onChange={(e) => set({ address: e.target.value })}
                   placeholder="Bangladesh — delivery all over the country" />
               </Field>
-              <Field label="WhatsApp number" hint="Footer, contact page ও chat-এ দেখাবে।">
+              <Field label="WhatsApp number" hint="Shown in the footer, contact page and chat.">
                 <input className={inputCls} value={form.whatsappNumber} inputMode="tel"
                   onChange={(e) => set({ whatsappNumber: e.target.value })} placeholder="01XXX-XXXXXX" />
               </Field>
-              <Field label="Opening hours" hint="যেমন: প্রতিদিন সকাল 10টা – রাত 10টা">
+              <Field label="Opening hours" hint="For example: Every day 10am – 10pm">
                 <input className={inputCls} value={form.openingHours}
                   onChange={(e) => set({ openingHours: e.target.value })} placeholder="Every day 10am – 10pm" />
               </Field>
-              <Field label="Shop city" hint="ডেলিভারি লেবেল সব জায়গায় এই শহর অনুযায়ী বদলাবে (Inside/Outside)।">
+              <Field label="Shop city" hint="Delivery labels everywhere will update based on this city (Inside/Outside).">
                 <input className={inputCls} value={form.city}
                   onChange={(e) => set({ city: e.target.value })} placeholder="Chattogram" />
               </Field>
@@ -125,15 +125,15 @@ export default function AdminSettingsPage() {
                 <input className={inputCls} value={form.shopLocation}
                   onChange={(e) => set({ shopLocation: e.target.value })} placeholder="Chattogram, Bangladesh" />
               </Field>
-              <Field label="Google Maps link" hint="Google Maps-এ দোকানের লিংক পেস্ট করুন।">
+              <Field label="Google Maps link" hint="Paste your shop's Google Maps link.">
                 <input type="url" className={inputCls} value={form.mapUrl}
                   onChange={(e) => set({ mapUrl: e.target.value })} placeholder="https://maps.google.com/…" />
               </Field>
-              <Field label="bKash number (Personal/Merchant)" hint="Checkout-এ bKash বেছে নিলে কাস্টমার দেখবে।">
+              <Field label="bKash number (Personal/Merchant)" hint="Customers will see this when they choose bKash at checkout.">
                 <input className={inputCls} value={form.bkashNumber} inputMode="tel"
                   onChange={(e) => set({ bkashNumber: e.target.value })} placeholder="01XXX-XXXXXX" />
               </Field>
-              <Field label="Nagad number" hint="Checkout ও footer-এ দেখাবে।">
+              <Field label="Nagad number" hint="Shown at checkout and in the footer.">
                 <input className={inputCls} value={form.nagadNumber} inputMode="tel"
                   onChange={(e) => set({ nagadNumber: e.target.value })} placeholder="01XXX-XXXXXX" />
               </Field>
@@ -145,12 +145,12 @@ export default function AdminSettingsPage() {
             <Card className="overflow-hidden">
               <CardHeader title="Delivery" subtitle="Charges used at checkout" />
               <div className="grid gap-5 px-5 py-5 sm:grid-cols-2">
-                <Field label={`Inside ${form.city || "Dhaka"} charge (৳)`}>
+                <Field label={`Inside ${form.city || "Dhaka"} charge (Tk)`}>
                   <input type="number" min={0} required className={inputCls}
                     value={form.deliveryInsideDhaka}
                     onChange={(e) => set({ deliveryInsideDhaka: Number(e.target.value) })} />
                 </Field>
-                <Field label={`Outside ${form.city || "Dhaka"} charge (৳)`}>
+                <Field label={`Outside ${form.city || "Dhaka"} charge (Tk)`}>
                   <input type="number" min={0} required className={inputCls}
                     value={form.deliveryOutsideDhaka}
                     onChange={(e) => set({ deliveryOutsideDhaka: Number(e.target.value) })} />

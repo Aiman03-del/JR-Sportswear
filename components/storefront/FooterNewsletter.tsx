@@ -21,11 +21,11 @@ export function FooterNewsletter() {
     subscribeNewsletter(email)
       .then((r) => {
         setDone(true);
-        toast.success(r === "duplicate" ? "আপনি আগেই subscribed আছেন" : "Subscribed!", {
+        toast.success(r === "duplicate" ? "You are already subscribed" : "Subscribed!", {
           description: "New drop alerts will land in your inbox.",
         });
       })
-      .catch(() => toast.error("Subscribe করা যায়নি", { description: "একটু পরে আবার চেষ্টা করুন।" }))
+      .catch(() => toast.error("Could not subscribe", { description: "Please try again in a little while." }))
       .finally(() => setBusy(false));
   };
 

@@ -16,12 +16,12 @@ export function ChatWidget() {
       <motion.button
         onClick={() => setOpen((v) => !v)}
         whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }}
-        aria-label={open ? "Close chat" : "Chat with JR Sportswear"}
-        className="fixed bottom-5 right-4 z-[70] flex items-center gap-2 rounded-full bg-accent py-3 pl-3 pr-4 font-display text-sm font-black uppercase italic text-white shadow-lift transition hover:bg-accent-dark"
+        aria-label={open ? "Close JR Assistant" : "Ask JR — chat with the JR Assistant"}
+        className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-[70] flex items-center gap-2 rounded-full bg-accent py-3 pl-3 pr-4 font-display text-sm font-black uppercase italic text-white shadow-lift transition hover:bg-accent-dark"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.jpg" alt="" className="h-8 w-8 rounded-full bg-white object-cover ring-2 ring-white/70" />
-        {open ? "বন্ধ করুন" : "চ্যাট করুন"}
+        {open ? "Close" : "Ask JR"}
       </motion.button>
     </>
   );

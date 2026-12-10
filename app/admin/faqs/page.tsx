@@ -49,7 +49,7 @@ export default function AdminFaqsPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!question.trim() || !answer.trim()) {
-      toast.error("প্রশ্ন আর উত্তর দুটোই লিখুন");
+      toast.error("Enter both a question and an answer");
       return;
     }
     setBusy(true);
@@ -59,10 +59,10 @@ export default function AdminFaqsPage() {
         question, answer, isActive,
         sortOrder: editing?.sortOrder ?? rows.length,
       });
-      toast.success(editing ? "FAQ update হলো" : "FAQ যোগ হলো");
+      toast.success(editing ? "FAQ updated" : "FAQ added");
       setFormOpen(false);
       load();
-    } catch { toast.error("Save করা যায়নি"); }
+    } catch { toast.error("Could not save FAQ"); }
     finally { setBusy(false); }
   }
 
@@ -74,13 +74,13 @@ export default function AdminFaqsPage() {
       await saveFaq({ ...current, sortOrder: other.sortOrder });
       await saveFaq({ ...other, sortOrder: current.sortOrder });
       load();
-    } catch { toast.error("Order বদলানো যায়নি"); }
+    } catch { toast.error("Could not change the order"); }
   }
 
   return (
     <>
       <PageHeader title="FAQs"
-        subtitle="নিজের প্রশ্ন-উত্তর যোগ করুন — /faq পেজে auto FAQ-গুলোর নিচে দেখাবে। Delivery/payment/contact FAQ settings থেকে auto তৈরি হয়।"
+        subtitle="Add your own questions and answers — they will appear below the automatic FAQs on the /faq page. Delivery, payment and contact FAQs are generated automatically from settings."
         action={
           <button onClick={() => openForm(null)} className={btnPrimary}>
             <Plus size={16} /> Add FAQ
@@ -88,13 +88,13 @@ export default function AdminFaqsPage() {
         } />
       {error && <div className="mt-5"><ErrorBanner message={error} /></div>}
       {!available && !loading && (
-        <div className="mt-5"><ErrorBanner message="faqs table এখনো তৈরি হয়নি — Supabase-এ schema.sql-এর নতুন অংশ run করুন।" /></div>
+        <div className="mt-5"><ErrorBanner message="The faqs table has not been created yet — run the new section of schema.sql in Supabase." /></div>
       )}
 
       <Card className="mt-6 overflow-hidden">
         {loading ? <SkeletonRows /> : rows.length === 0 ? (
-          <EmptyState icon={<MessageSquare size={26} />} title="Custom FAQ নেই"
-            text="Add FAQ দিয়ে নিজের প্রশ্ন-উত্তর যোগ করুন।" />
+          <EmptyState icon={<MessageSquare size={26} />} title="No custom FAQs yet"
+            text="Use Add FAQ to add your own questions and answers." />
         ) : (
           <ul className="divide-y divide-black/[0.06]">
             {rows.map((r, i) => (
@@ -139,19 +139,19 @@ export default function AdminFaqsPage() {
           </DialogHeader>
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-bold" htmlFor="faq-q">প্রশ্ন</label>
+              <label className="mb-1.5 block text-sm font-bold" htmlFor="faq-q">Question</label>
               <input id="faq-q" className={inputCls} value={question}
-                onChange={(e) => setQuestion(e.target.value)} placeholder="যেমন: Team order-এ discount আছে?" />
+                onChange={(e) => setQuestion(e.target.value)} placeholder="For example: Is there a discount on team orders?" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold" htmlFor="faq-a">উত্তর</label>
+              <label className="mb-1.5 block text-sm font-bold" htmlFor="faq-a">Answer</label>
               <textarea id="faq-a" className={`${inputCls} min-h-28`} value={answer}
-                onChange={(e) => setAnswer(e.target.value)} placeholder="উত্তর লিখুন…" />
+                onChange={(e) => setAnswer(e.target.value)} placeholder="Write your answer…" />
             </div>
             <label className="flex items-center gap-2.5 text-sm font-semibold">
               <input type="checkbox" checked={isActive} className="h-4 w-4 accent-[#dd1c77]"
                 onChange={(e) => setIsActive(e.target.checked)} />
-              সাইটে দেখান (active)
+              Show on site (active)
             </label>
             <DialogFooter>
               <button type="button" className={btnGhost} onClick={() => setFormOpen(false)}>Cancel</button>
@@ -166,7 +166,7 @@ export default function AdminFaqsPage() {
       <AlertDialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>FAQ মুছে ফেলবেন?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this FAQ?</AlertDialogTitle>
             <AlertDialogDescription>{target?.question}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -176,10 +176,10 @@ export default function AdminFaqsPage() {
                 if (!target) return;
                 try {
                   await deleteFaq(target.id);
-                  toast.success("FAQ মুছে গেছে");
+                  toast.success("FAQ deleted");
                   setTarget(null);
                   load();
-                } catch { toast.error("মুছতে পারিনি"); }
+                } catch { toast.error("Could not delete FAQ"); }
               }}>
               Delete
             </AlertDialogAction>

@@ -126,7 +126,7 @@ function ProductsInner() {
               onClick={async () => {
                 const all = await fetchProducts();
                 downloadTextFile("jr-sportswear-products.csv", productsToCsv(all));
-                toast.success("CSV export হলো", { description: `${all.length}টা প্রোডাক্ট` });
+                toast.success("CSV exported", { description: `${all.length} products` });
               }}
               disabled={!total}
               className={`${btnGhost} disabled:opacity-50`}

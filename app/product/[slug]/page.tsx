@@ -29,7 +29,7 @@ export async function generateMetadata({
     const title = `${data.name} | ${site.name}`;
     const description =
       data.description ||
-      `${data.name} — ৳${Number(data.price).toLocaleString("en-IN")} at ${site.name}. Cash on delivery all over Bangladesh.`;
+      `${data.name} — Tk ${Number(data.price).toLocaleString("en-IN")} at ${site.name}. Cash on delivery all over Bangladesh.`;
     return {
       title,
       description,

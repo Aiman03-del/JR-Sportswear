@@ -90,9 +90,9 @@ export default function CheckoutPage() {
 
   const input = "w-full rounded-lg border border-black/15 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand";
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Checkout</h1>
-      <form onSubmit={submit} className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
+      <form onSubmit={submit} className="mt-10 grid gap-8 lg:gap-10 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <section className="rounded-2xl border border-black/[0.06] bg-white shadow-card p-6">
             <h2 className="font-bold">Delivery Information</h2>
@@ -122,8 +122,8 @@ export default function CheckoutPage() {
                   value={form.area}
                   onValueChange={(v) => set("area", v)}
                   options={[
-                    { value: "inside", label: `Inside ${settings.city} — ৳${settings.deliveryInsideDhaka}` },
-                    { value: "outside", label: `Outside ${settings.city} — ৳${settings.deliveryOutsideDhaka}` },
+                    { value: "inside", label: `Inside ${settings.city} — Tk ${settings.deliveryInsideDhaka}` },
+                    { value: "outside", label: `Outside ${settings.city} — Tk ${settings.deliveryOutsideDhaka}` },
                   ]}
                 /></div>
               <label className="text-sm font-medium">Order Note (optional)

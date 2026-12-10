@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <div
-      className="grid grid-cols-2 gap-4 py-8 sm:gap-5 md:grid-cols-3 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-4 py-10 sm:gap-6 md:grid-cols-3 xl:grid-cols-4"
       role="status"
       aria-label="Loading products"
     >

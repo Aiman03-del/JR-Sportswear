@@ -17,7 +17,7 @@ function useTicker() {
   return [
     settings.announcement && settings.announcement !== "Cash on delivery all over Bangladesh"
       ? settings.announcement
-      : `Cash on delivery all over Bangladesh · Delivery ৳${settings.deliveryInsideDhaka} inside ${settings.city} · ৳${settings.deliveryOutsideDhaka} outside ${settings.city}`,
+      : `Cash on delivery all over Bangladesh · Delivery Tk ${settings.deliveryInsideDhaka} inside ${settings.city} · Tk ${settings.deliveryOutsideDhaka} outside ${settings.city}`,
     "Player-version premium quality",
     "7-day easy size exchange",
     settings.bkashNumber ? `bKash: ${settings.bkashNumber}` : "Pay with bKash or cash",
@@ -80,7 +80,7 @@ export default function Header() {
       </div>
 
       <div className="bg-brand text-white">
-        <div className={`mx-auto flex max-w-7xl items-center gap-3 px-4 transition-all duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
+        <div className={`mx-auto flex max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-4 transition-all duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
           <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X /> : <Menu />}
           </button>
@@ -102,14 +102,14 @@ export default function Header() {
             <Link href="/track" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
               <PackageSearch size={20} /> <span className="hidden xl:inline">Track</span>
             </Link>
-            <Link href="/wishlist" className="relative rounded-lg p-2 transition hover:bg-white/10" aria-label="Wishlist">
+            <Link href="/wishlist" className="relative hidden rounded-lg p-2 min-[420px]:block transition hover:bg-white/10" aria-label="Wishlist">
               <Heart size={21} />
               {wishlist.length > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold">{wishlist.length}</span>
               )}
             </Link>
             {!authLoading && !user && (
-              <Link href="/login" className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-bold text-brand shadow transition hover:bg-brand-light">
+              <Link href="/login" className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-bold text-brand sm:px-3.5 shadow transition hover:bg-brand-light">
                 <User size={16} /> Login
               </Link>
             )}
