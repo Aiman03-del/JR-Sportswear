@@ -1,16 +1,18 @@
 "use client";
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
-import type { CartItem, Order, Product } from "./types";
-import { seedOrders, seedProducts } from "./data";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import type { CartItem, Product } from "./types";
+import { fetchProducts } from "./api";
+import { isSupabaseConfigured } from "./supabase";
 
-// All state is demo/localStorage for the template.
-// Storage keys are versioned (kc2-*) so returning visitors get the new
-// 8-product photo catalogue instead of the old 20-product SVG one.
-// Later: replace these with API calls (Supabase / your backend) —
-// the component API (useShop) can stay the same.
+// Products come from Supabase (lib/api.ts). Cart + wishlist are the
+// visitor's own selections, so they stay in localStorage (jr-* keys).
+// No demo/seed data anywhere: empty database = empty shop.
 interface Shop {
   products: Product[];
-  setProducts: (p: Product[]) => void;
+  productsLoading: boolean;
+  productsError: string;
+  supabaseConfigured: boolean;
+  refreshProducts: () => Promise<void>;
   cart: CartItem[];
   addToCart: (productId: string, size: string, qty?: number) => void;
   updateQty: (productId: string, size: string, qty: number) => void;
@@ -20,8 +22,6 @@ interface Shop {
   cartTotal: number;
   wishlist: string[];
   toggleWishlist: (id: string) => void;
-  orders: Order[];
-  setOrders: (o: Order[]) => void;
   cartOpen: boolean;
   setCartOpen: (v: boolean) => void;
   ready: boolean;
@@ -37,20 +37,57 @@ function load<T>(key: string, fallback: T): T {
 }
 
 export function ShopProvider({ children }: { children: ReactNode }) {
-  const [products, setProductsState] = useState<Product[]>(seedProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
-  const [orders, setOrdersState] = useState<Order[]>(seedOrders);
   const [cartOpen, setCartOpen] = useState(false);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    setProductsState(load("kc2-products", seedProducts));
-    setCart(load("kc2-cart", []));
-    setWishlist(load("kc2-wishlist", []));
-    setOrdersState(load("kc2-orders", seedOrders));
-    setReady(true);
+  const refreshProducts = useCallback(async () => {
+    setProductsLoading(true);
+    try {
+      setProducts(await fetchProducts());
+      setProductsError("");
+    } catch (e) {
+      setProductsError(e instanceof Error ? e.message : "Could not load products.");
+    } finally {
+      setProductsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    // Drop pre-Supabase demo state from older versions of the site.
+    ["kc-products", "kc-orders", "kc-cart", "kc-wishlist",
+     "kc2-products", "kc2-orders", "kc2-cart", "kc2-wishlist"].forEach((k) => {
+      try { localStorage.removeItem(k); } catch {}
+    });
+    setCart(load("jr-cart", []));
+    setWishlist(load("jr-wishlist", []));
+    setReady(true);
+    refreshProducts();
+  }, [refreshProducts]);
+
+  // Prune cart/wishlist entries whose product no longer exists.
+  useEffect(() => {
+    if (productsLoading || !ready) return;
+    const ids = new Set(products.map((p) => p.id));
+    setCart((prev) => {
+      const next = prev.filter((c) => ids.has(c.productId));
+      if (next.length !== prev.length) {
+        try { localStorage.setItem("jr-cart", JSON.stringify(next)); } catch {}
+      }
+      return next;
+    });
+    setWishlist((prev) => {
+      const next = prev.filter((id) => ids.has(id));
+      if (next.length !== prev.length) {
+        try { localStorage.setItem("jr-wishlist", JSON.stringify(next)); } catch {}
+      }
+      return next;
+    });
+  }, [products, productsLoading, ready]);
 
   const persist = <T,>(key: string, v: T, set: (v: T) => void) => {
     set(v);
@@ -61,33 +98,34 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     const priceOf = (id: string) => products.find((p) => p.id === id)?.price ?? 0;
     return {
       products,
-      setProducts: (p) => persist("kc2-products", p, setProductsState),
+      productsLoading,
+      productsError,
+      supabaseConfigured: isSupabaseConfigured,
+      refreshProducts,
       cart,
       addToCart: (productId, size, qty = 1) => {
         const next = [...cart];
         const i = next.findIndex((c) => c.productId === productId && c.size === size);
         if (i >= 0) next[i] = { ...next[i], qty: next[i].qty + qty };
         else next.push({ productId, size, qty });
-        persist("kc2-cart", next, setCart);
+        persist("jr-cart", next, setCart);
         setCartOpen(true);
       },
       updateQty: (productId, size, qty) => {
         const next = cart.map((c) => (c.productId === productId && c.size === size ? { ...c, qty: Math.max(1, qty) } : c));
-        persist("kc2-cart", next, setCart);
+        persist("jr-cart", next, setCart);
       },
       removeFromCart: (productId, size) =>
-        persist("kc2-cart", cart.filter((c) => !(c.productId === productId && c.size === size)), setCart),
-      clearCart: () => persist("kc2-cart", [], setCart),
+        persist("jr-cart", cart.filter((c) => !(c.productId === productId && c.size === size)), setCart),
+      clearCart: () => persist("jr-cart", [], setCart),
       cartCount: cart.reduce((s, c) => s + c.qty, 0),
       cartTotal: cart.reduce((s, c) => s + priceOf(c.productId) * c.qty, 0),
       wishlist,
       toggleWishlist: (id) =>
-        persist("kc2-wishlist", wishlist.includes(id) ? wishlist.filter((w) => w !== id) : [...wishlist, id], setWishlist),
-      orders,
-      setOrders: (o) => persist("kc2-orders", o, setOrdersState),
+        persist("jr-wishlist", wishlist.includes(id) ? wishlist.filter((w) => w !== id) : [...wishlist, id], setWishlist),
       cartOpen, setCartOpen, ready,
     };
-  }, [products, cart, wishlist, orders, cartOpen, ready]);
+  }, [products, productsLoading, productsError, refreshProducts, cart, wishlist, cartOpen, ready]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

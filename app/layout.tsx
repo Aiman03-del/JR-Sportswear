@@ -7,7 +7,7 @@ import CartDrawer from "@/components/CartDrawer";
 import { MotionProvider } from "@/components/motion";
 
 export const metadata: Metadata = {
-  title: "KitCorner BD — Premium Football Jerseys in Bangladesh",
+  title: "JR Sportswear — Premium Football Jerseys in Bangladesh",
   description: "Shop premium club, national team and retro football jerseys in Bangladesh. Cash on delivery, bKash payment, delivery all over the country.",
 };
 

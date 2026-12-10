@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Banknote, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Truck } from "lucide-react";
+import { Banknote, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
@@ -10,12 +10,12 @@ import { Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { products, addToCart, wishlist, toggleWishlist, ready } = useShop();
-  const product = products.find((p) => p.id === id);
-  const [size, setSize] = useState("L");
+  const { products, productsLoading, addToCart, wishlist, toggleWishlist } = useShop();
+  const product = products.find((p) => p.slug === id || p.id === id);
+  const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
 
-  if (!ready) return <p className="py-24 text-center text-ink/50">Loading…</p>;
+  if (productsLoading) return <p className="py-24 text-center text-ink/50">Loading…</p>;
   if (!product) return (
     <div className="py-24 text-center">
       <p className="font-display text-xl font-extrabold">Product not found</p>
@@ -65,13 +65,7 @@ export default function ProductPage() {
           <motion.h1 variants={fadeUp} className="mt-2 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             {product.name}
           </motion.h1>
-          <motion.p variants={fadeUp} className="mt-3 flex flex-wrap items-center gap-1.5 text-sm text-ink/60">
-            <span className="flex">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={15} className={i < Math.round(product.rating) ? "fill-amber-400 text-amber-400" : "text-black/15"} />
-              ))}
-            </span>
-            <b className="text-ink">{product.rating.toFixed(1)}</b> · {product.reviews} reviews ·
+          <motion.p variants={fadeUp} className="mt-3 text-sm">
             <span className={product.stock > 0 ? "font-bold text-brand" : "font-bold text-accent"}>
               {product.stock > 0 ? `In stock (${product.stock} left)` : "Out of stock"}
             </span>
@@ -88,7 +82,7 @@ export default function ProductPage() {
             <div className="mt-2.5 flex flex-wrap gap-2">
               {product.sizes.map((s) => (
                 <motion.button key={s} whileTap={{ scale: 0.93 }} onClick={() => setSize(s)}
-                  className={`min-w-14 rounded-xl border px-4 py-2.5 font-bold transition-colors duration-200 ${size === s ? "border-brand bg-brand text-white shadow" : "border-black/15 bg-white hover:border-brand hover:text-brand"}`}>
+                  className={`min-w-14 rounded-xl border px-4 py-2.5 font-bold transition-colors duration-200 ${(size || product.sizes[1] || product.sizes[0]) === s ? "border-brand bg-brand text-white shadow" : "border-black/15 bg-white hover:border-brand hover:text-brand"}`}>
                   {s}
                 </motion.button>
               ))}
@@ -103,7 +97,7 @@ export default function ProductPage() {
               <button className="px-3 py-3 transition hover:text-brand" onClick={() => setQty(qty + 1)} aria-label="Increase"><Plus size={16} /></button>
             </div>
             <motion.button whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.97 }}
-              onClick={() => addToCart(product.id, size, qty)} disabled={product.stock === 0}
+              onClick={() => addToCart(product.id, size || product.sizes[1] || product.sizes[0] || "L", qty)} disabled={product.stock === 0}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 font-bold text-white shadow transition-colors hover:bg-accent-dark disabled:opacity-50">
               <ShoppingCart size={19} /> Add to Cart — {taka(product.price * qty)}
             </motion.button>

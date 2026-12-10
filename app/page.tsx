@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight, BadgeCheck, Banknote, CheckCircle2, ChevronDown, ClipboardList,
-  PackageCheck, PhoneCall, RotateCcw, Search, ShieldCheck, Star, Truck,
+  PackageCheck, PackageOpen, PhoneCall, RotateCcw, Search, ShieldCheck, Truck,
 } from "lucide-react";
 import { useShop } from "@/lib/store";
-import { faqs, testimonials } from "@/lib/data";
+import { faqs } from "@/lib/data";
 import ProductCard from "@/components/ProductCard";
 import { AnimatePresence, Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
@@ -24,7 +24,7 @@ function SectionHead({ eyebrow, title, note }: { eyebrow: string; title: string;
 }
 
 function Shop() {
-  const { products, wishlist } = useShop();
+  const { products, productsLoading, productsError, wishlist } = useShop();
   const params = useSearchParams();
   const urlCat = params.get("cat");
   const urlQ = params.get("q") ?? "";
@@ -44,7 +44,7 @@ function Shop() {
     );
     if (sort === "price-low") items = [...items].sort((a, b) => a.price - b.price);
     if (sort === "price-high") items = [...items].sort((a, b) => b.price - a.price);
-    if (sort === "rating") items = [...items].sort((a, b) => b.rating - a.rating);
+    if (sort === "newest") items = [...items].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
     return items;
   }, [products, effectiveCat, effectiveQ, sort, onlyWishlist, wishlist]);
 
@@ -54,7 +54,7 @@ function Shop() {
         <SectionHead
           eyebrow="The Collection"
           title={onlyWishlist ? "My Wishlist" : "Shop Jerseys"}
-          note={`${list.length} premium kit${list.length !== 1 ? "s" : ""} · player-version quality · prices in BDT, cash on delivery.`}
+          note={products.length === 0 ? "Player-version quality · prices in BDT, cash on delivery." : `${list.length} premium kit${list.length !== 1 ? "s" : ""} · player-version quality · prices in BDT, cash on delivery.`}
         />
         <Reveal delay={0.1} className="flex flex-wrap gap-2">
           <div className="relative">
@@ -67,7 +67,7 @@ function Shop() {
             <option value="featured">Sort: Featured</option>
             <option value="price-low">Price: Low to High</option>
             <option value="price-high">Price: High to Low</option>
-            <option value="rating">Top Rated</option>
+            <option value="newest">Newest First</option>
           </select>
         </Reveal>
       </div>
@@ -79,8 +79,42 @@ function Shop() {
           </motion.button>
         ))}
       </Reveal>
-      {list.length === 0 ? (
-        <p className="py-20 text-center text-ink/50">No jerseys found. Try another search or category.</p>
+      {productsLoading ? (
+        <div className="grid grid-cols-2 gap-4 py-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-label="Loading products">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="animate-pulse overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
+              <div className="aspect-square bg-black/[0.06]" />
+              <div className="space-y-2.5 p-4">
+                <div className="h-3 w-1/3 rounded bg-black/[0.08]" />
+                <div className="h-4 w-5/6 rounded bg-black/[0.08]" />
+                <div className="h-9 rounded-xl bg-black/[0.08]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : productsError ? (
+        <p className="mx-auto my-10 max-w-lg rounded-2xl bg-red-50 px-6 py-8 text-center text-sm font-medium text-accent">
+          Products could not be loaded right now. Please refresh the page in a moment.
+        </p>
+      ) : list.length === 0 ? (
+        <Reveal className="mx-auto my-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-6 py-14 text-center shadow-card">
+          <PackageOpen size={44} className="mx-auto text-brand/50" />
+          <p className="mt-4 font-display text-xl font-extrabold">
+            {products.length === 0 ? "No products yet" : onlyWishlist ? "Your wishlist is empty" : "No jerseys found"}
+          </p>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/60">
+            {products.length === 0
+              ? "New jerseys are coming soon. Join the drop alerts below and be first to know when the collection goes live."
+              : onlyWishlist
+                ? "Tap the heart on any jersey to save it here for later."
+                : "Try another search or category."}
+          </p>
+          {products.length === 0 && (
+            <a href="#newsletter" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark">
+              Get Drop Alerts <ArrowRight size={16} />
+            </a>
+          )}
+        </Reveal>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
           {list.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
@@ -98,13 +132,12 @@ const TRUST = [
 ];
 
 export default function Home() {
-  const { products } = useShop();
   const [subscribed, setSubscribed] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const catCards = [
-    { name: "Club Jerseys", note: "Real Madrid, Barça, Arsenal, Miami", sample: "rma-home" },
-    { name: "National Team", note: "Bangladesh, Argentina, Brazil", sample: "arg-home" },
-    { name: "Retro", note: "Timeless classics for collectors", sample: "mil-retro" },
+    { name: "Club Jerseys", note: "Your favourite club kits", image: "/images/real-madrid-home.jpg" },
+    { name: "National Team", note: "Country colours, matchday pride", image: "/images/bangladesh-home.jpg" },
+    { name: "Retro", note: "Timeless classics for collectors", image: "/images/ac-milan-retro.jpg" },
   ];
 
   return (
@@ -147,10 +180,6 @@ export default function Home() {
               </motion.div>
             </motion.div>
             <motion.div variants={fadeUp} className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
-              <span className="flex items-center gap-1.5">
-                <span className="flex">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} className="fill-gold text-gold" />)}</span>
-                <b>4.9/5</b><span className="text-white/70">from fan reviews</span>
-              </span>
               <span className="flex items-center gap-1.5 text-white/85"><Truck size={16} className="text-gold" /> 2–4 day delivery</span>
               <span className="flex items-center gap-1.5 text-white/85"><Banknote size={16} className="text-gold" /> Cash on delivery</span>
             </motion.div>
@@ -179,14 +208,13 @@ export default function Home() {
         <SectionHead eyebrow="Find Your Kit" title="Shop by Category" />
         <div className="mt-8 grid gap-4 sm:grid-cols-3 sm:gap-5">
           {catCards.map((c, i) => {
-            const sample = products.find((p) => p.id === c.sample);
             return (
               <Reveal key={c.name} delay={i * 0.1}>
                 <Link href={`/?cat=${encodeURIComponent(c.name)}#shop`}
                   className="group relative block overflow-hidden rounded-2xl shadow-card transition-shadow duration-300 hover:shadow-lift">
-                  {sample && (
+                  {(
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={sample.image} alt={c.name} loading="lazy"
+                    <img src={c.image} alt={c.name} loading="lazy"
                       className="aspect-[4/3] w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-brand-dark/90 via-brand-dark/20 to-transparent" />
@@ -215,7 +243,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 lg:grid-cols-2">
           <div>
             <Reveal>
-              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold">Why KitCorner BD</p>
+              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold">Why JR Sportswear</p>
               <h2 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">A small collection,<br />done properly.</h2>
               <p className="mt-4 max-w-md leading-relaxed text-white/80">
                 We don&apos;t list hundreds of random kits. We stock a short, curated line of the jerseys
@@ -260,33 +288,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- Testimonials ---------- */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:py-16">
-        <SectionHead eyebrow="Fan Reviews" title="What Fans Say" note="Real words from jersey buyers across Bangladesh." />
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {testimonials.map((t, i) => (
-            <Reveal key={t.name} delay={i * 0.08} as="figure"
-              className="rounded-2xl border border-black/[0.06] bg-white p-6 shadow-card transition-shadow duration-300 hover:shadow-lift">
-              <div className="flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, j) => (
-                  <Star key={j} size={15} className={j < t.rating ? "fill-amber-400 text-amber-400" : "text-black/15"} />
-                ))}
-              </div>
-              <blockquote className="mt-3.5 text-sm leading-relaxed text-ink/80">“{t.text}”</blockquote>
-              <figcaption className="mt-5 flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand font-display text-sm font-extrabold text-white">
-                  {t.name[0]}
-                </span>
-                <span className="text-sm">
-                  <b className="block">{t.name}</b>
-                  <span className="text-ink/50">{t.place}</span>
-                </span>
-              </figcaption>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
       {/* ---------- FAQ ---------- */}
       <section className="mx-auto max-w-3xl px-4 pb-14 sm:pb-16">
         <div className="text-center">
@@ -319,7 +320,7 @@ export default function Home() {
       </section>
 
       {/* ---------- Newsletter ---------- */}
-      <section className="mx-auto max-w-7xl px-4 pb-4">
+      <section id="newsletter" className="mx-auto max-w-7xl scroll-mt-36 px-4 pb-4">
         <Reveal className="relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-center text-white sm:py-14">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/hero.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-25" />

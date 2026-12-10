@@ -1,20 +1,22 @@
-export type Category = "Club Jerseys" | "National Team" | "Retro";
+export const CATEGORIES = ["Club Jerseys", "National Team", "Retro"] as const;
+export type Category = (typeof CATEGORIES)[number];
 
 export interface Product {
   id: string;
+  slug: string;
   name: string;
   team: string;
-  category: Category;
+  category: string;
   price: number; // BDT
   oldPrice?: number;
-  rating: number;
-  reviews: number;
   badge?: string;
   description: string;
   sizes: string[];
   stock: number;
-  /** Product photo path or URL, e.g. "/images/real-madrid-home.jpg" */
+  featured: boolean;
+  /** Product photo URL (Supabase Storage public URL or any image URL/path) */
   image: string;
+  createdAt?: string;
 }
 
 export interface CartItem {
@@ -23,18 +25,47 @@ export interface CartItem {
   qty: number;
 }
 
-export type OrderStatus = "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
+export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+
+export const ORDER_STATUSES: OrderStatus[] = [
+  "pending",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+export const statusLabel = (s: OrderStatus) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export interface OrderItem {
+  productId?: string;
+  name: string;
+  size: string;
+  qty: number;
+  price: number;
+}
 
 export interface Order {
   id: string;
+  code: string;
   customer: string;
   phone: string;
   address: string;
+  area: string;
   payment: "Cash on Delivery" | "bKash";
-  items: { name: string; size: string; qty: number; price: number }[];
+  items: OrderItem[];
+  subtotal: number;
+  deliveryCharge: number;
   total: number;
   status: OrderStatus;
   date: string;
 }
 
 export const taka = (n: number) => "৳" + n.toLocaleString("en-IN");
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");

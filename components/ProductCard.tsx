@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Eye, Heart, ShoppingCart, Star } from "lucide-react";
+import { Eye, Heart, ShoppingCart } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { taka } from "@/lib/types";
 import { useShop } from "@/lib/store";
@@ -22,7 +22,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
       className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.07] bg-white shadow-card transition-shadow duration-300 hover:shadow-lift"
     >
       <div className="relative overflow-hidden bg-[#eceae4]">
-        <Link href={`/product/${product.id}`} aria-label={product.name}>
+        <Link href={`/product/${product.slug}`} aria-label={product.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={product.image}
@@ -50,7 +50,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
           <Heart size={17} className={wished ? "fill-accent text-accent" : "text-ink/55"} />
         </motion.button>
         <Link
-          href={`/product/${product.id}`}
+          href={`/product/${product.slug}`}
           className="absolute bottom-3 right-3 hidden translate-y-2 items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-xs font-semibold text-white opacity-0 backdrop-blur transition-all duration-300 hover:bg-ink group-hover:translate-y-0 group-hover:opacity-100 md:flex"
         >
           <Eye size={14} /> Quick view
@@ -59,15 +59,13 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
       <div className="flex flex-1 flex-col gap-1 p-4">
         <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">{product.category}</span>
         <Link
-          href={`/product/${product.id}`}
+          href={`/product/${product.slug}`}
           className="line-clamp-2 min-h-[2.6em] text-sm font-semibold leading-snug transition-colors hover:text-brand"
         >
           {product.name}
         </Link>
-        <span className="flex items-center gap-1 text-xs text-ink/55">
-          <Star size={13} className="fill-amber-400 text-amber-400" />
-          <b className="text-ink">{product.rating.toFixed(1)}</b> ({product.reviews} reviews)
-          <span className="ml-1 text-brand">· In stock</span>
+        <span className={`text-xs font-semibold ${product.stock > 0 ? "text-brand" : "text-accent"}`}>
+          {product.stock > 0 ? "In stock" : "Out of stock"}
         </span>
         <div className="mt-auto flex items-baseline gap-2 pt-2">
           <span className="font-display text-xl font-extrabold text-brand">{taka(product.price)}</span>
@@ -76,8 +74,9 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
         <motion.button
           whileHover={{ scale: 1.015 }}
           whileTap={{ scale: 0.97 }}
-          onClick={() => addToCart(product.id, "L")}
-          className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark"
+          onClick={() => addToCart(product.id, product.sizes[1] ?? product.sizes[0] ?? "L")}
+          disabled={product.stock === 0}
+          className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ShoppingCart size={16} /> Add to Cart
         </motion.button>

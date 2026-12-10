@@ -4,31 +4,45 @@ import Link from "next/link";
 import { CheckCircle2, PackageSearch } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
+import { createOrder } from "@/lib/api";
 
 export default function CheckoutPage() {
-  const { cart, products, cartTotal, clearCart, orders, setOrders } = useShop();
+  const { cart, products, cartTotal, clearCart } = useShop();
   const [form, setForm] = useState({ name: "", phone: "", address: "", area: "inside", payment: "Cash on Delivery" as Order["payment"], note: "" });
   const [placed, setPlaced] = useState<Order | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [error, setError] = useState("");
   const delivery = form.area === "inside" ? 60 : 120;
   const total = cartTotal + delivery;
 
   const set = (k: string, v: string) => setForm({ ...form, [k]: v });
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const order: Order = {
-      id: "KC-" + (1000 + orders.length + 1),
-      customer: form.name, phone: form.phone, address: form.address,
-      payment: form.payment,
-      items: cart.map((c) => {
-        const p = products.find((x) => x.id === c.productId)!;
-        return { name: p.name, size: c.size, qty: c.qty, price: p.price };
-      }),
-      total, status: "Pending", date: new Date().toISOString().slice(0, 10),
-    };
-    setOrders([order, ...orders]);
-    setPlaced(order);
-    clearCart();
+    setPlacing(true);
+    setError("");
+    try {
+      const order = await createOrder({
+        customer: form.name,
+        phone: form.phone,
+        address: form.note ? `${form.address} (Note: ${form.note})` : form.address,
+        area: form.area === "inside" ? "Inside Dhaka" : "Outside Dhaka",
+        payment: form.payment,
+        items: cart.map((c) => {
+          const p = products.find((x) => x.id === c.productId)!;
+          return { productId: p.id, name: p.name, size: c.size, qty: c.qty, price: p.price };
+        }),
+        subtotal: cartTotal,
+        deliveryCharge: delivery,
+        total,
+      });
+      setPlaced(order);
+      clearCart();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not place the order. Please try again.");
+    } finally {
+      setPlacing(false);
+    }
   };
 
   if (placed) return (
@@ -36,12 +50,12 @@ export default function CheckoutPage() {
       <CheckCircle2 size={64} className="mx-auto text-brand" />
       <h1 className="mt-4 text-3xl font-extrabold">Order Placed!</h1>
       <p className="mt-3 text-ink/70">
-        Dhonnobad, {placed.customer}. Your order <span className="font-bold text-brand">{placed.id}</span> is confirmed
+        Dhonnobad, {placed.customer}. Your order <span className="font-bold text-brand">{placed.code}</span> is confirmed
         for <span className="font-bold">{taka(placed.total)}</span> ({placed.payment}).
         We will call {placed.phone} to confirm before dispatch.
       </p>
       <div className="mt-8 flex justify-center gap-3">
-        <Link href={`/track?id=${placed.id}`} className="flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-white"><PackageSearch size={18} /> Track Order</Link>
+        <Link href={`/track?id=${placed.code}`} className="flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-white"><PackageSearch size={18} /> Track Order</Link>
         <Link href="/#shop" className="rounded-lg border border-black/20 bg-white px-5 py-3 font-semibold">Continue Shopping</Link>
       </div>
     </div>
@@ -119,10 +133,11 @@ export default function CheckoutPage() {
             <p className="flex justify-between"><span>Delivery</span><span>{taka(delivery)}</span></p>
             <p className="flex justify-between text-lg font-extrabold text-brand"><span>Total</span><span>{taka(total)}</span></p>
           </div>
-          <button className="mt-5 w-full rounded-xl bg-accent py-3.5 shadow font-bold text-white transition hover:bg-accent-dark">
-            Place Order — {taka(total)}
+          {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{error}</p>}
+          <button disabled={placing} className="mt-5 w-full rounded-xl bg-accent py-3.5 shadow font-bold text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60">
+            {placing ? "Placing order…" : `Place Order — ${taka(total)}`}
           </button>
-          <p className="mt-3 text-center text-xs text-ink/50">Demo checkout — no real payment is taken.</p>
+          <p className="mt-3 text-center text-xs text-ink/50">We call to confirm your order before dispatch.</p>
         </aside>
       </form>
     </div>

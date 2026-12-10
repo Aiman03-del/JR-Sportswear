@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Menu, PackageSearch, Phone, Search, ShoppingCart, X } from "lucide-react";
+import { Heart, Menu, PackageSearch, Search, ShoppingCart, X } from "lucide-react";
 import { useShop } from "@/lib/store";
+import Logo from "./Logo";
 
 const NAV = [
   { label: "Home", href: "/" },
@@ -64,15 +65,7 @@ export default function Header() {
           <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X /> : <Menu />}
           </button>
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white font-display text-lg font-black text-brand shadow">K</span>
-            <span className="leading-tight">
-              <span className="block font-display text-lg font-extrabold tracking-tight">
-                KitCorner <span className="text-red-300">BD</span>
-              </span>
-              <span className="hidden text-[11px] text-white/70 sm:block">Premium jerseys, honest prices</span>
-            </span>
-          </Link>
+          <Logo />
           <form onSubmit={search} className="mx-4 hidden flex-1 md:flex">
             <div className="relative w-full max-w-xl">
               <input
@@ -87,9 +80,6 @@ export default function Header() {
             </div>
           </form>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <a href="tel:+8801XXXXXXXXX" className="mr-1 hidden items-center gap-1.5 text-sm font-semibold text-white/85 transition hover:text-white xl:flex">
-              <Phone size={16} /> +880 1XXX-XXXXXX
-            </a>
             <Link href="/track" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
               <PackageSearch size={20} /> <span className="hidden xl:inline">Track</span>
             </Link>
