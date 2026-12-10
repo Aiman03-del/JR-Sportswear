@@ -103,8 +103,24 @@ Authentic **Supabase Auth** — no demo login anywhere.
 4. **Email auth:** Authentication → Providers → **Email** stays enabled;
    keep **Confirm email ON** so signups verify their address (the app shows
    a "check your inbox" message and handles the confirmation link).
-   Optionally customize the confirmation/reset email templates under
-   Authentication → Email Templates.
+   Branded email templates are ready in `supabase/email-templates/` —
+   paste each file's HTML into **Authentication → Email Templates** in the
+   Supabase Dashboard and set the subject:
+   - **Confirm signup** → `confirm-signup.html` — Subject: `Confirm your JR Sportswear account`
+   - **Reset password** → `reset-password.html` — Subject: `Reset your JR Sportswear password`
+   - **Magic link** → `magic-link.html` — Subject: `Your JR Sportswear sign-in link`
+   - **Change email address** → `change-email.html` — Subject: `Confirm your new JR Sportswear email`
+
+   **Where the confirmation link lands:** the email button points to
+   Supabase's verify URL (`{{ .ConfirmationURL }}`); after verifying,
+   Supabase redirects to the `redirect_to` the app sent at signup, which is
+   `<current-site-origin>/auth/callback?next=/account`. Because the app
+   builds that from `window.location.origin`, signing up on the live site
+   returns to `https://jr-sportswear.vercel.app/auth/callback?next=/account`
+   (then `/account`) — never localhost. Localhost only appears if the
+   signup itself was done on `http://localhost:3000` during local dev.
+   This only works if the live domain is allow-listed above (Site URL +
+   Redirect URLs); otherwise Supabase falls back to the Site URL.
 5. Test: log in with Google as `ausiaam83@gmail.com` → header shows your
    name/photo and **Admin Panel**; open `/admin` and add a product.
 

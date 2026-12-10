@@ -97,6 +97,19 @@ Vercel প্রজেক্ট → **Settings → Environment Variables**-এ �
    - **Redirect URLs:** `https://<সাইটের-ঠিকানা>/**` (আর লোকাল টেস্টের জন্য চাইলে `http://localhost:3000/**`)
 7. **Email provider**-ও Enable রাখুন, **Confirm email** ON রাখুন —
    তাহলে Google ছাড়াও ইমেইল+পাসওয়ার্ডে লগইন চলবে।
+8. **ইমেইলের ডিজাইন:** রিপোর `supabase/email-templates/` ফোল্ডারে তৈরি
+   ব্র্যান্ডেড টেমপ্লেট আছে। Supabase → **Authentication → Email
+   Templates**-এ গিয়ে প্রতিটা ফাইলের HTML পেস্ট করে Subject বসান:
+   - Confirm signup → `confirm-signup.html` — Subject: `Confirm your JR Sportswear account`
+   - Reset password → `reset-password.html` — Subject: `Reset your JR Sportswear password`
+   - Magic link → `magic-link.html` — Subject: `Your JR Sportswear sign-in link`
+   - Change email → `change-email.html` — Subject: `Confirm your new JR Sportswear email`
+9. **কনফার্ম করলে কোথায় যাবে:** লাইভ সাইট থেকে সাইন আপ করলে কনফার্ম
+   লিংকে ক্লিকের পর ইউজার লাইভ সাইটেই ফিরবে
+   (`https://<সাইটের-ঠিকানা>/auth/callback?next=/account` → অ্যাকাউন্ট পেজ)।
+   Localhost-এ যাবে না — localhost শুধু তখনই আসে যদি সাইন আপটাই
+   লোকাল কম্পিউটারে টেস্ট করার সময় করা হয়। শর্ত একটাই: উপরের ৬ নম্বর
+   ধাপে Site URL + Redirect URLs-এ লাইভ ঠিকানা বসানো থাকতে হবে।
 
 ### ধাপ ৪ — Vercel-এ env বসিয়ে ডিপ্লয়
 1. ক্লায়েন্টের Vercel অ্যাকাউন্টে GitHub রিপো থেকে প্রজেক্ট Import করুন
