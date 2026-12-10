@@ -1,0 +1,172 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Heart, Menu, PackageSearch, Phone, Search, ShoppingCart, X } from "lucide-react";
+import { useShop } from "@/lib/store";
+
+const NAV = [
+  { label: "Home", href: "/" },
+  { label: "Shop All", href: "/#shop" },
+  { label: "Club Jerseys", href: "/?cat=Club%20Jerseys#shop" },
+  { label: "National Team", href: "/?cat=National%20Team#shop" },
+  { label: "Retro", href: "/?cat=Retro#shop" },
+  { label: "Track Order", href: "/track" },
+];
+
+const TICKER = [
+  "Cash on delivery all over Bangladesh",
+  "Delivery ৳60 inside Dhaka · ৳120 outside",
+  "Player-version premium quality",
+  "7-day easy size exchange",
+  "Pay with bKash or cash",
+];
+
+export default function Header() {
+  const { cartCount, wishlist, setCartOpen } = useShop();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  if (pathname.startsWith("/admin")) return null;
+
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.push(`/?q=${encodeURIComponent(q)}#shop`);
+    setOpen(false);
+  };
+
+  return (
+    <header className={`sticky top-0 z-40 transition-shadow duration-300 ${scrolled ? "shadow-[0_10px_30px_-12px_rgba(6,35,27,.45)]" : ""}`}>
+      {/* Announcement marquee */}
+      <div className="overflow-hidden bg-brand-dark py-1.5 text-white">
+        <div className="animate-marquee flex w-max items-center gap-10 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em]">
+          {[...TICKER, ...TICKER].map((t, i) => (
+            <span key={i} className="flex items-center gap-10">
+              {t} <span className="h-1 w-1 rounded-full bg-gold" />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-brand text-white">
+        <div className={`mx-auto flex max-w-7xl items-center gap-3 px-4 transition-all duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
+          <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+            {open ? <X /> : <Menu />}
+          </button>
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white font-display text-lg font-black text-brand shadow">K</span>
+            <span className="leading-tight">
+              <span className="block font-display text-lg font-extrabold tracking-tight">
+                KitCorner <span className="text-red-300">BD</span>
+              </span>
+              <span className="hidden text-[11px] text-white/70 sm:block">Premium jerseys, honest prices</span>
+            </span>
+          </Link>
+          <form onSubmit={search} className="mx-4 hidden flex-1 md:flex">
+            <div className="relative w-full max-w-xl">
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search jerseys — Real Madrid, Argentina, Bangladesh…"
+                className="w-full rounded-full py-2.5 pl-4 pr-11 text-sm text-ink outline-none ring-gold/0 transition focus:ring-4 focus:ring-gold/30"
+              />
+              <button className="absolute right-1 top-1 rounded-full bg-accent p-2 text-white transition hover:bg-accent-dark" aria-label="Search">
+                <Search size={16} />
+              </button>
+            </div>
+          </form>
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <a href="tel:+8801XXXXXXXXX" className="mr-1 hidden items-center gap-1.5 text-sm font-semibold text-white/85 transition hover:text-white xl:flex">
+              <Phone size={16} /> +880 1XXX-XXXXXX
+            </a>
+            <Link href="/track" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
+              <PackageSearch size={20} /> <span className="hidden xl:inline">Track</span>
+            </Link>
+            <Link href="/?wishlist=1#shop" className="relative rounded-lg p-2 transition hover:bg-white/10" aria-label="Wishlist">
+              <Heart size={21} />
+              {wishlist.length > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold">{wishlist.length}</span>
+              )}
+            </Link>
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              onClick={() => setCartOpen(true)}
+              className="relative rounded-lg p-2 transition hover:bg-white/10"
+              aria-label="Cart"
+            >
+              <ShoppingCart size={21} />
+              <AnimatePresence>
+                {cartCount > 0 && (
+                  <motion.span
+                    key={cartCount}
+                    initial={{ scale: 0.4 }}
+                    animate={{ scale: [1.45, 1] }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                    className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold"
+                  >
+                    {cartCount}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+          </div>
+        </div>
+        <nav className="hidden border-t border-white/10 lg:block">
+          <div className="mx-auto flex max-w-7xl items-center gap-1 px-4">
+            {NAV.map((n) => (
+              <Link
+                key={n.label}
+                href={n.href}
+                className="relative px-3 py-2.5 text-sm font-semibold text-white/85 transition hover:text-white after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-300 hover:after:scale-x-100"
+              >
+                {n.label}
+              </Link>
+            ))}
+            <Link href="/admin" className="ml-auto px-3 py-2.5 text-sm font-medium text-white/55 transition hover:text-white">
+              Admin
+            </Link>
+          </div>
+        </nav>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-b bg-white lg:hidden"
+          >
+            <div className="px-4 py-3">
+              <form onSubmit={search} className="mb-2 flex md:hidden">
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search jerseys…"
+                  className="w-full rounded-l-xl border border-black/15 px-3 py-2.5 text-sm outline-none focus:border-brand" />
+                <button className="rounded-r-xl bg-accent px-3.5 text-white" aria-label="Search"><Search size={16} /></button>
+              </form>
+              {NAV.map((n) => (
+                <Link key={n.label} href={n.href} onClick={() => setOpen(false)} className="block border-b border-black/5 py-3 text-sm font-semibold">
+                  {n.label}
+                </Link>
+              ))}
+              <Link href="/admin" onClick={() => setOpen(false)} className="block py-3 text-sm font-semibold text-ink/55">
+                Admin Panel
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}
