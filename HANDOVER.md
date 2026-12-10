@@ -172,3 +172,24 @@ Vercel প্রজেক্ট → **Settings → Environment Variables**-এ �
 
 লিমিট শেষ হলে ক্লায়েন্ট নিজের অ্যাকাউন্ট আপগ্রেড করবেন — আপনার অ্যাকাউন্টে
 কোনো চাপ পড়বে না, এজন্যই সবকিছু ক্লায়েন্টের নিজের অ্যাকাউন্টে রাখা।
+
+
+Theme: logo palette — black base, cyan #22b8e6, hot pink #dd1c77, yellow #f5b921 (tailwind.config.ts tokens). Default logo: public/logo.jpg.
+
+
+Custom jersey: /custom-jersey builder; prices in lib/site.ts `customJersey` (basePrice, logoPrice, deliveryDays). Customer chat widget: rule-based by default; set GEMINI_API_KEY in Vercel env for full AI answers (strictly shop topics, Bangla default, mirrors user language).
+
+## Admin accounts
+
+দুইজন admin: `ausiaam83@gmail.com` + `jahidrana717@gmail.com` — দুজনই সব
+manage করতে পারবে, কাউকে block করা যাবে না। Admin বদলাতে হলে Vercel env
+`NEXT_PUBLIC_ADMIN_EMAILS` (comma দিয়ে একাধিক email) আর
+`supabase/schema.sql`-এর `is_admin()` — দুই জায়গাতেই বদলাতে হবে।
+
+## Team & FAQ
+
+- **Team** (`/admin/admins`): Admin (সব access) বা Staff (শুধু products,
+  orders, reviews, subscribers) যোগ করা যায় email দিয়ে। Staff "Staff
+  Panel" দেখবে। যাকে যোগ করবেন তাকে ওই email দিয়েই login করতে হবে।
+- **FAQ**: delivery/payment/contact উত্তর Settings থেকে auto; নিজের
+  প্রশ্ন-উত্তর `/admin/faqs` থেকে যোগ করা যায়।

@@ -21,11 +21,11 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "-40px" }}
-      whileHover={{ y: -6 }}
+      whileHover={{ y: -6, rotate: -0.4 }}
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
       className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.07] bg-white shadow-card transition-shadow duration-300 hover:shadow-lift"
     >
-      <div className="relative overflow-hidden bg-[#eceae4]">
+      <div className="relative overflow-hidden bg-[#eef3f6]">
         <Link href={`/product/${product.slug}`} aria-label={product.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -36,7 +36,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
             className={`aspect-square w-full object-cover transition duration-700 ease-out group-hover:scale-[1.06] ${imgLoaded ? "opacity-100" : "opacity-0"}`}
           />
           {!imgLoaded && (
-            <span aria-hidden className="absolute inset-0 bg-[#eceae4] motion-safe:animate-pulse" />
+            <span aria-hidden className="absolute inset-0 bg-[#eef3f6] motion-safe:animate-pulse" />
           )}
         </Link>
         {off > 0 && (
@@ -45,7 +45,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
           </span>
         )}
         {product.badge && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold tracking-wide text-white shadow">
+          <span className="absolute bottom-3 left-3 slash bg-gold px-3 py-1 text-[11px] font-extrabold uppercase italic tracking-wide text-ink shadow">
             {product.badge}
           </span>
         )}
@@ -67,18 +67,18 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
         </button>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
-        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">{product.category}</span>
+        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-dark">{product.category}</span>
         <Link
           href={`/product/${product.slug}`}
           className="line-clamp-2 min-h-[2.6em] text-sm font-semibold leading-snug transition-colors hover:text-brand"
         >
           {product.name}
         </Link>
-        <span className={`text-xs font-semibold ${product.stock > 0 ? "text-brand" : "text-accent"}`}>
+        <span className={`text-xs font-semibold ${product.stock > 0 ? "text-emerald-600" : "text-accent"}`}>
           {product.stock > 0 ? "In stock" : "Out of stock"}
         </span>
         <div className="mt-auto flex items-baseline gap-2 pt-2">
-          <span className="font-display text-xl font-extrabold text-brand">{taka(product.price)}</span>
+          <span className="font-display text-xl font-black italic text-ink">{taka(product.price)}</span>
           {product.oldPrice && <span className="text-sm text-ink/40 line-through">{taka(product.oldPrice)}</span>}
         </div>
         <motion.button

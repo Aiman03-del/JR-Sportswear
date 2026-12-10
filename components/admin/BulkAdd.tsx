@@ -461,7 +461,7 @@ export default function BulkAdd() {
                           <input
                             type="checkbox" checked={row.featured}
                             onChange={(e) => patchRow(row.id, { featured: e.target.checked })}
-                            className="h-4 w-4 accent-[#0b3d2e]"
+                            className="h-4 w-4 accent-[#dd1c77]"
                           />
                           <span className="flex items-center gap-1 text-[13px] font-bold">
                             <Star size={13} className="text-amber-500" aria-hidden /> Featured

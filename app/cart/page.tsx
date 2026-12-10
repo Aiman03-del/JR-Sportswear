@@ -42,7 +42,8 @@ export default function CartPage() {
           <div>
             <AnimatePresence initial={false}>
               {cart.map((item) => {
-                const p = products.find((x) => x.id === item.productId);
+                const found = products.find((x) => x.id === item.productId);
+                const p = found ?? (item.custom ? { name: item.custom.name, price: item.custom.price, image: item.custom.image, slug: "" } : null);
                 if (!p) return null;
                 return (
                   <motion.div
@@ -54,15 +55,16 @@ export default function CartPage() {
                     transition={{ duration: 0.3, ease: EASE }}
                     className="mb-3.5 flex gap-4 rounded-2xl border border-black/[0.07] bg-white p-4 shadow-card"
                   >
-                    <Link href={`/product/${p.slug}`} className="shrink-0">
+                    <Link href={p.slug ? `/product/${p.slug}` : "/custom-jersey"} className="shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.image} alt={p.name} className="h-24 w-24 rounded-xl object-cover" />
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/product/${p.slug}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand">
+                      <Link href={p.slug ? `/product/${p.slug}` : "/custom-jersey"} className="line-clamp-2 font-semibold leading-snug hover:text-brand">
                         {p.name}
                       </Link>
                       <p className="mt-0.5 text-xs text-ink/50">Size: {item.size} · {taka(p.price)} each</p>
+                      {item.custom && <p className="mt-1 text-xs font-semibold text-accent">{item.custom.customization.summary}</p>}
                       <div className="mt-3 flex items-center justify-between">
                         <div className="flex items-center rounded-lg border border-black/10">
                           <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease quantity"><Minus size={14} /></button>
@@ -107,7 +109,7 @@ export default function CartPage() {
             <h2 className="font-bold">Order Summary</h2>
             <p className="mt-3 flex items-center gap-2 text-xs font-medium text-ink/60">
               <Truck size={15} className="text-brand" />
-              Delivery {taka(settings.deliveryInsideDhaka)} inside Dhaka · {taka(settings.deliveryOutsideDhaka)} outside · {settings.deliveryDays} · Cash on delivery
+              Delivery {taka(settings.deliveryInsideDhaka)} inside {settings.city} · {taka(settings.deliveryOutsideDhaka)} outside {settings.city} · {settings.deliveryDays} · Cash on delivery
             </p>
             <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">
               <p className="flex justify-between"><span>Subtotal</span><span className="font-semibold">{taka(cartTotal)}</span></p>

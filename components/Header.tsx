@@ -15,18 +15,21 @@ import { useSiteSettings } from "@/lib/settings";
 function useTicker() {
   const { settings } = useSiteSettings();
   return [
-    settings.announcement,
-    `Delivery ৳${settings.deliveryInsideDhaka} inside Dhaka · ৳${settings.deliveryOutsideDhaka} outside`,
+    settings.announcement && settings.announcement !== "Cash on delivery all over Bangladesh"
+      ? settings.announcement
+      : `Cash on delivery all over Bangladesh · Delivery ৳${settings.deliveryInsideDhaka} inside ${settings.city} · ৳${settings.deliveryOutsideDhaka} outside ${settings.city}`,
     "Player-version premium quality",
     "7-day easy size exchange",
-    "Pay with bKash or cash",
+    settings.bkashNumber ? `bKash: ${settings.bkashNumber}` : "Pay with bKash or cash",
+    settings.phone ? `Call: ${settings.phone}` : "",
+    settings.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : "",
   ].filter(Boolean);
 }
 
 export default function Header() {
   const TICKER = useTicker();
   const { cartCount, wishlist, setCartOpen } = useShop();
-  const { user, loading: authLoading, isAdmin, signOut } = useAuth();
+  const { user, loading: authLoading, isAdmin, isStaff, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -66,7 +69,7 @@ export default function Header() {
   return (
     <header className={`sticky top-0 z-40 transition-shadow duration-300 ${scrolled ? "shadow-[0_10px_30px_-12px_rgba(6,35,27,.45)]" : ""}`}>
       {/* Announcement marquee */}
-      <div className="overflow-hidden bg-brand-dark py-1.5 text-white">
+      <div className="overflow-hidden bg-gradient-to-r from-cyan-dark via-accent to-gold py-1.5 text-white">
         <div className="animate-marquee flex w-max items-center gap-10 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em]">
           {[...TICKER, ...TICKER].map((t, i) => (
             <span key={i} className="flex items-center gap-10">
@@ -142,10 +145,10 @@ export default function Header() {
                         className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition hover:bg-brand-light">
                         <PackageSearch size={16} /> My Orders
                       </Link>
-                      {isAdmin && (
+                      {(isAdmin || isStaff) && (
                         <Link href="/admin" onClick={() => setAccountOpen(false)}
                           className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-red-50">
-                          <LayoutDashboard size={16} /> Admin Panel
+                          <LayoutDashboard size={16} /> {isStaff ? "Staff Panel" : "Admin Panel"}
                         </Link>
                       )}
                       <button onClick={onSignOut}
@@ -186,7 +189,7 @@ export default function Header() {
               <Link
                 key={n.label}
                 href={n.href}
-                className="relative px-3 py-2.5 text-sm font-semibold text-white/85 transition hover:text-white after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-300 hover:after:scale-x-100"
+                className="relative px-3 py-2.5 text-sm font-semibold text-white/85 transition hover:text-white after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-cyan after:transition-transform after:duration-300 hover:after:scale-x-100"
               >
                 {n.label}
               </Link>
@@ -239,8 +242,8 @@ export default function Header() {
                   <Link href="/account/orders" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Orders</Link>
                   <Link href="/wishlist" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Wishlist</Link>
                   <Link href="/cart" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Cart</Link>
-                  {isAdmin && (
-                    <Link href="/admin" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-bold text-accent">Admin Panel</Link>
+                  {(isAdmin || isStaff) && (
+                    <Link href="/admin" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-bold text-accent">{isStaff ? "Staff Panel" : "Admin Panel"}</Link>
                   )}
                   <button onClick={onSignOut} className="block py-2.5 text-left text-sm font-semibold text-accent">Logout</button>
                 </div>

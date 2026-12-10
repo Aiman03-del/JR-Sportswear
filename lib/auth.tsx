@@ -15,9 +15,10 @@ import { getSupabase, isSupabaseConfigured, SUPABASE_NOT_CONFIGURED } from "./su
 import { site } from "./site";
 
 export const ADMIN_EMAIL = site.adminEmail;
+export const ADMIN_EMAILS = site.adminEmails;
 
 export const isAdminUser = (user: User | null | undefined): boolean =>
-  Boolean(user?.email && user.email.trim().toLowerCase() === ADMIN_EMAIL);
+  Boolean(user?.email && site.adminEmails.includes(user.email.trim().toLowerCase()));
 
 export const userDisplayName = (user: User | null | undefined): string => {
   if (!user) return "";
@@ -55,6 +56,8 @@ interface Auth {
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
+  isStaff: boolean;
+  role: "admin" | "staff" | null;
   signInWithGoogle: (next?: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   /** Returns true when a session was created immediately (email confirmation off). */
@@ -77,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dbRole, setDbRole] = useState<"admin" | "staff" | null>(null);
 
   useEffect(() => {
     const sb = getSupabase();
@@ -101,6 +105,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  // Team role from the admins table (env/seed admins are always admin).
+  useEffect(() => {
+    const sb = getSupabase();
+    const email = user?.email?.trim().toLowerCase();
+    if (!sb || !email || isAdminUser(user)) { setDbRole(null); return; }
+    let mounted = true;
+    sb.from("admins").select("role").eq("email", email).maybeSingle()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const r = (data as { role?: string } | null)?.role;
+        setDbRole(r === "admin" || r === "staff" ? r : null);
+      });
+    return () => { mounted = false; };
+  }, [user]);
 
   const signInWithGoogle = useCallback(async (next = "/account") => {
     const sb = requireSupabase();
@@ -175,7 +194,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       configured: isSupabaseConfigured,
-      isAdmin: isAdminUser(user),
+      isAdmin: isAdminUser(user) || dbRole === "admin",
+      isStaff: !isAdminUser(user) && dbRole === "staff",
+      role: isAdminUser(user) ? "admin" : dbRole,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
@@ -184,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateProfile,
       signOut,
     }),
-    [user, session, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, updatePassword, updateProfile, signOut]
+    [user, session, loading, dbRole, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, updatePassword, updateProfile, signOut]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

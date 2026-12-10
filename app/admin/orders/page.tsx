@@ -235,7 +235,14 @@ export default function AdminOrdersPage() {
                     <div className="mt-3 space-y-1.5 rounded-xl bg-sand/60 px-4 py-3.5 text-sm">
                       {o.items.map((it, i) => (
                         <p key={i} className="flex justify-between gap-4">
-                          <span>{it.name} <span className="text-ink/50">(Size {it.size} × {it.qty})</span></span>
+                          <span>{it.name} <span className="text-ink/50">(Size {it.size} × {it.qty})</span>
+                            {it.customization && (
+                              <span className="mt-1 block rounded-lg bg-pink-light px-2.5 py-1.5 text-xs font-semibold text-accent-dark">
+                                Custom: {it.customization.summary}
+                                {it.customization.logoUrl && <> · <a className="underline" href={it.customization.logoUrl} target="_blank" rel="noreferrer">Logo</a></>}
+                              </span>
+                            )}
+                          </span>
                           <span className="shrink-0 font-semibold">{taka(it.price * it.qty)}</span>
                         </p>
                       ))}

@@ -10,13 +10,13 @@ import {
 } from "../icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "@/components/Logo";
-import { ADMIN_EMAIL, useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
+import { ADMIN_EMAILS, useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import { GoogleIcon } from "@/components/AuthForm";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 // Private admin area. Layer 1: middleware.ts redirects non-admins before
 // render. Layer 2: this client guard. Layer 3: Supabase RLS admin-only
-// writes. Only ADMIN_EMAIL (ausiaam83@gmail.com) may manage the store.
+// writes. Only the admin accounts may manage the store.
 //
 // Layout: fixed dark sidebar on desktop, slide-in drawer on mobile,
 // sticky topbar with breadcrumb + product search + admin identity.
@@ -27,9 +27,12 @@ const NAV = [
   { label: "Add Product", href: "/admin/products/new", icon: PlusCircle },
   { label: "Bulk Add", href: "/admin/products/bulk", icon: Layers },
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
-  { label: "Users", href: "/admin/users", icon: Users },
+  { label: "Users", href: "/admin/users", icon: Users, adminOnly: true },
   { label: "Reviews", href: "/admin/reviews", icon: MessageSquare },
-  { label: "Settings", href: "/admin/settings", icon: Settings },
+  { label: "Subscribers", href: "/admin/subscribers", icon: Mail },
+  { label: "FAQs", href: "/admin/faqs", icon: MessageSquare, adminOnly: true },
+  { label: "Team", href: "/admin/admins", icon: ShieldAlert, adminOnly: true },
+  { label: "Settings", href: "/admin/settings", icon: Settings, adminOnly: true },
 ];
 
 const isActive = (pathname: string, href: string) => {
@@ -51,12 +54,15 @@ function breadcrumb(pathname: string): { label: string; href?: string }[] {
   if (pathname === "/admin/orders") return [{ label: "Orders" }];
   if (pathname === "/admin/users") return [{ label: "Users" }];
   if (pathname === "/admin/reviews") return [{ label: "Reviews" }];
+  if (pathname === "/admin/subscribers") return [{ label: "Subscribers" }];
+  if (pathname === "/admin/faqs") return [{ label: "FAQs" }];
+  if (pathname === "/admin/admins") return [{ label: "Team" }];
   if (pathname === "/admin/settings") return [{ label: "Settings" }];
   return [{ label: "Admin" }];
 }
 
 export default function AdminShellLayout({ children }: { children: ReactNode }) {
-  const { user, loading: authLoading, isAdmin, signInWithGoogle, signOut } = useAuth();
+  const { user, loading: authLoading, isAdmin, isStaff, signInWithGoogle, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -68,6 +74,20 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
   // Close the mobile drawer whenever the route changes; lock body scroll
   // and allow Escape while it is open.
   useEffect(() => setDrawerOpen(false), [pathname]);
+
+  // Middleware bounces staff from admin-only pages with ?error=staff-restricted.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "staff-restricted") {
+      toast.error("এই পেজ শুধু Admin-এর জন্য", {
+        description: "Staff Panel থেকে আপনার অনুমোদিত কাজগুলো করতে পারবেন।",
+      });
+      params.delete("error");
+      const qs = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : ""));
+    }
+  }, [pathname]);
   useEffect(() => {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
@@ -113,7 +133,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
       </div>
     );
 
-  if (!user || !isAdmin)
+  if (!user || (!isAdmin && !isStaff))
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-dark px-4 py-12">
         <motion.div
@@ -136,7 +156,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
             {!user ? (
               <>
                 <p className="mt-4 text-center text-sm leading-relaxed text-ink/65">
-                  Log in with the admin account (<b>{ADMIN_EMAIL}</b>) using Google or email to manage the store.
+                  Log in with an admin account (<b>{ADMIN_EMAILS.join(" / ")}</b>) using Google or email to manage the store.
                 </p>
                 {authError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{authError}</p>}
                 <button
@@ -164,7 +184,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
                   <ShieldAlert size={19} className="shrink-0" />
                   <span>
                     <b>{user.email}</b> is not authorized for the admin panel.
-                    Only <b>{ADMIN_EMAIL}</b> can manage this store.
+                    Only <b>{ADMIN_EMAILS.join(" / ")}</b> can manage this store.
                   </span>
                 </p>
                 <button onClick={logout} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30">
@@ -203,7 +223,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
         <Logo href={null} />
         <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white/80">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Admin Panel
+          {isStaff ? "Staff Panel" : "Admin Panel"}
         </span>
       </div>
 
@@ -211,7 +231,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin">
         <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Menu</p>
         <ul className="space-y-1">
-          {NAV.map(({ label, href, icon: Icon }) => {
+          {NAV.filter((n) => isAdmin || !n.adminOnly).map(({ label, href, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
               <li key={href}>
@@ -396,7 +416,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
             {children}
           </motion.div>
           <footer className="mt-10 border-t border-black/[0.06] pt-5 text-center text-xs text-ink/40">
-            JR Sportswear Admin · Products and orders are stored in Supabase · Only {ADMIN_EMAIL} can sign in here
+            JR Sportswear Admin · Products and orders are stored in Supabase · Only {ADMIN_EMAILS.join(" / ")} can sign in here
           </footer>
         </main>
       </div>

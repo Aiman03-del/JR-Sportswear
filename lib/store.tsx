@@ -16,6 +16,7 @@ interface Shop {
   refreshProducts: () => Promise<void>;
   cart: CartItem[];
   addToCart: (productId: string, size: string, qty?: number) => void;
+  addCustomToCart: (item: CartItem) => void;
   updateQty: (productId: string, size: string, qty: number) => void;
   removeFromCart: (productId: string, size: string) => void;
   clearCart: (silent?: boolean) => void;
@@ -75,7 +76,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     if (productsLoading || !ready) return;
     const ids = new Set(products.map((p) => p.id));
     setCart((prev) => {
-      const next = prev.filter((c) => ids.has(c.productId));
+      const next = prev.filter((c) => c.custom || ids.has(c.productId));
       if (next.length !== prev.length) {
         try { localStorage.setItem("jr-cart", JSON.stringify(next)); } catch {}
       }
@@ -96,7 +97,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Shop>(() => {
-    const priceOf = (id: string) => products.find((p) => p.id === id)?.price ?? 0;
+    const priceOf = (c: CartItem) => c.custom?.price ?? products.find((p) => p.id === c.productId)?.price ?? 0;
     return {
       products,
       productsLoading,
@@ -114,6 +115,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         toast.success("Added to cart", {
           description: p ? `${p.name} · Size ${size}` : `Size ${size}`,
         });
+        setCartOpen(true);
+      },
+      addCustomToCart: (item) => {
+        persist("jr-cart", [...cart, item], setCart);
+        toast.success("Custom jersey added to cart", { description: item.custom?.customization.summary });
         setCartOpen(true);
       },
       updateQty: (productId, size, qty) => {
@@ -135,7 +141,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         if (!silent) toast.success("Cart cleared");
       },
       cartCount: cart.reduce((s, c) => s + c.qty, 0),
-      cartTotal: cart.reduce((s, c) => s + priceOf(c.productId) * c.qty, 0),
+      cartTotal: cart.reduce((s, c) => s + priceOf(c) * c.qty, 0),
       wishlist,
       toggleWishlist: (id) => {
         const wished = wishlist.includes(id);

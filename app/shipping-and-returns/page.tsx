@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import StaticPage from "@/components/StaticPage";
-import { site } from "@/lib/site";
-import { taka } from "@/lib/types";
+import { DeliveryChargesList } from "@/components/storefront/DeliveryInfo";
 
 export const metadata: Metadata = {
   title: "Shipping & Returns | JR Sportswear",
@@ -14,10 +13,8 @@ export default function ShippingReturnsPage() {
     <StaticPage eyebrow="Delivery & Exchange" title="Shipping & Returns">
       <section>
         <h2>Delivery charges &amp; times</h2>
+        <DeliveryChargesList />
         <ul>
-          <li>Inside Dhaka: {taka(site.delivery.insideDhaka)}</li>
-          <li>Outside Dhaka: {taka(site.delivery.outsideDhaka)}</li>
-          <li>Delivery usually takes {site.delivery.days}, anywhere in Bangladesh.</li>
           <li>We call to confirm every order before dispatch. Track yours on the <Link href="/track">Track Order</Link> page.</li>
         </ul>
       </section>

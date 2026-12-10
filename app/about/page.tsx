@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import StaticPage from "@/components/StaticPage";
-import { site } from "@/lib/site";
+import ContactCards from "@/components/ContactCards";
 
 export const metadata: Metadata = {
   title: "About Us | JR Sportswear",
@@ -26,7 +26,8 @@ export default function AboutPage() {
       </section>
       <section>
         <h2>Talk to us</h2>
-        <p>Questions about sizes, stock or an order? See the <Link href="/faq">FAQ</Link> or <Link href="/contact">contact us</Link> — {site.phone}, {site.email}.</p>
+        <p>Questions about sizes, stock or an order? See the <Link href="/faq">FAQ</Link> or reach us below.</p>
+        <div className="mt-5"><ContactCards /></div>
       </section>
     </StaticPage>
   );

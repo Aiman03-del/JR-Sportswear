@@ -7,11 +7,13 @@ import {
 import { taka, type Order, type Product } from "@/lib/types";
 import { fetchOrders, fetchProducts, getProfiles } from "@/lib/api";
 import StatusBadge from "@/components/admin/StatusBadge";
+import { useAuth } from "@/lib/auth";
 import {
   btnPrimary, Card, CardHeader, EmptyState, ErrorBanner, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
 
 export default function AdminDashboardPage() {
+  const { isStaff } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [userCount, setUserCount] = useState<number | null>(null);
@@ -37,7 +39,7 @@ export default function AdminDashboardPage() {
   const pending = orders.filter((o) => o.status === "pending").length;
   const outOfStock = products.filter((p) => p.stock <= 0).length;
 
-  const stats = [
+  const allStats = [
     {
       icon: TrendingUp, label: "Total Revenue", value: taka(revenue),
       note: "Excluding cancelled orders", chip: "bg-brand-light text-brand",
@@ -71,11 +73,17 @@ export default function AdminDashboardPage() {
     { href: "/admin/reviews", icon: MessageSquare, title: "Moderate reviews", text: "Approve or reject customer reviews." },
     { href: "/admin/settings", icon: Settings, title: "Store settings", text: "Admin account, delivery charges and setup." },
   ];
+  const stats = isStaff
+    ? allStats.filter((s) => !["Total Revenue", "Total Users"].includes(s.label))
+    : allStats;
+  const visibleActions = isStaff
+    ? quickActions.filter((a) => !["/admin/users", "/admin/settings"].includes(a.href))
+    : quickActions;
 
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        title={isStaff ? "Staff Dashboard" : "Dashboard"}
         subtitle="Your store at a glance — real products and orders from Supabase."
         action={
           <Link href="/admin/products/new" className={btnPrimary}>
@@ -178,7 +186,7 @@ export default function AdminDashboardPage() {
         <Card className="overflow-hidden">
           <CardHeader title="Quick Actions" subtitle="Jump straight to common tasks" />
           <ul className="divide-y divide-black/[0.05]">
-            {quickActions.map(({ href, icon: Icon, title, text }) => (
+            {visibleActions.map(({ href, icon: Icon, title, text }) => (
               <li key={href + title}>
                 <Link
                   href={href}

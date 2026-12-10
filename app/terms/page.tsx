@@ -26,7 +26,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Accounts</h2>
-        <p>You are responsible for activity under your account. Keep your login safe and tell us at {site.email} if you think someone else is using it.</p>
+        <p>You are responsible for activity under your account. Keep your login safe and tell us via the contact page if you think someone else is using it.</p>
       </section>
       <section>
         <h2>Product photos &amp; colours</h2>

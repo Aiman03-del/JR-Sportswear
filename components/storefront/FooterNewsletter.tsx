@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Mail } from "../icons";
 import { Button } from "@/components/ui/button";
+import { subscribeNewsletter } from "@/lib/api";
 
 // Compact footer newsletter row with toast feedback.
 export function FooterNewsletter() {
@@ -17,14 +18,15 @@ export function FooterNewsletter() {
       return;
     }
     setBusy(true);
-    try {
-      localStorage.setItem("jr-newsletter-email", email.trim().toLowerCase());
-    } catch {}
-    setTimeout(() => {
-      setBusy(false);
-      setDone(true);
-      toast.success("Subscribed!", { description: "New drop alerts will land in your inbox." });
-    }, 450);
+    subscribeNewsletter(email)
+      .then((r) => {
+        setDone(true);
+        toast.success(r === "duplicate" ? "আপনি আগেই subscribed আছেন" : "Subscribed!", {
+          description: "New drop alerts will land in your inbox.",
+        });
+      })
+      .catch(() => toast.error("Subscribe করা যায়নি", { description: "একটু পরে আবার চেষ্টা করুন।" }))
+      .finally(() => setBusy(false));
   };
 
   return (

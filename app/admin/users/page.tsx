@@ -6,7 +6,7 @@ import {
 } from "../../../components/icons";
 import type { Profile } from "@/lib/types";
 import { getProfiles, setUserBlocked } from "@/lib/api";
-import { ADMIN_EMAIL } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/site";
 import Pagination from "@/components/admin/Pagination";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -66,7 +66,7 @@ export default function AdminUsersPage() {
   const confirmToggle = async () => {
     if (!target || busy) return;
     const block = !target.isBlocked;
-    if (block && target.email.toLowerCase() === ADMIN_EMAIL) {
+    if (block && isAdminEmail(target.email)) {
       toast.error("Admin account cannot be blocked");
       setTarget(null);
       return;
@@ -109,7 +109,7 @@ export default function AdminUsersPage() {
     );
 
   const actionBtn = (u: Profile) => {
-    const isAdminAccount = u.email.toLowerCase() === ADMIN_EMAIL;
+    const isAdminAccount = isAdminEmail(u.email);
     if (isAdminAccount)
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-light px-2.5 py-1 text-xs font-bold text-brand">

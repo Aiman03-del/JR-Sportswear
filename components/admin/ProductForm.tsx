@@ -168,7 +168,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
               <input
                 type="checkbox" checked={form.featured}
                 onChange={(e) => set({ featured: e.target.checked })}
-                className="h-[18px] w-[18px] shrink-0 accent-[#0b3d2e]"
+                className="h-[18px] w-[18px] shrink-0 accent-[#dd1c77]"
               />
               <span className="text-sm">
                 <span className="flex items-center gap-1.5 font-bold">

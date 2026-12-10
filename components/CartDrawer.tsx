@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, Truck, X } from "./icons";
 import { useShop } from "@/lib/store";
+import { useSiteSettings } from "@/lib/settings";
 import { taka } from "@/lib/types";
 import { AnimatePresence, motion, EASE } from "./motion";
 
 export default function CartDrawer() {
   const { cart, products, cartOpen, setCartOpen, updateQty, removeFromCart, cartTotal } = useShop();
+  const { settings } = useSiteSettings();
   const close = () => setCartOpen(false);
   return (
     <AnimatePresence>
@@ -53,7 +55,8 @@ export default function CartDrawer() {
               ) : (
                 <AnimatePresence initial={false}>
                   {cart.map((item) => {
-                    const p = products.find((x) => x.id === item.productId);
+                    const found = products.find((x) => x.id === item.productId);
+                    const p = found ?? (item.custom ? { name: item.custom.name, price: item.custom.price, image: item.custom.image, slug: "" } : null);
                     if (!p) return null;
                     return (
                       <motion.div
@@ -70,6 +73,7 @@ export default function CartDrawer() {
                         <div className="min-w-0 flex-1">
                           <p className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</p>
                           <p className="mt-0.5 text-xs text-ink/50">Size: {item.size} · {taka(p.price)} each</p>
+                      {item.custom && <p className="mt-1 text-xs font-semibold text-accent">{item.custom.customization.summary}</p>}
                           <div className="mt-2 flex items-center justify-between">
                             <div className="flex items-center rounded-lg border border-black/10">
                               <button className="px-2 py-1 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease"><Minus size={14} /></button>
@@ -89,7 +93,7 @@ export default function CartDrawer() {
             {cart.length > 0 && (
               <div className="border-t bg-sand/60 px-5 py-4">
                 <p className="mb-3 flex items-center gap-2 text-xs font-medium text-ink/60">
-                  <Truck size={15} className="text-brand" /> Delivery ৳60 inside Dhaka · ৳120 outside · Cash on delivery
+                  <Truck size={15} className="text-brand" /> Delivery {taka(settings.deliveryInsideDhaka)} inside {settings.city} · {taka(settings.deliveryOutsideDhaka)} outside {settings.city} · Cash on delivery
                 </p>
                 <div className="mb-4 flex justify-between">
                   <span className="text-sm font-medium">Subtotal</span>

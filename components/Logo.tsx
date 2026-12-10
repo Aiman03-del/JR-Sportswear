@@ -3,35 +3,22 @@ import Link from "next/link";
 import { useSiteSettings } from "@/lib/settings";
 
 /**
- * Store logo. If the owner uploads a logo in /admin/settings it is used
- * everywhere (header, footer, admin); otherwise a clean text logo with
- * the store name + tagline from settings is shown.
+ * Store logo. Default is the client's real shield logo (/logo.jpg),
+ * shown in a rounded badge so its white corners look intentional on
+ * dark surfaces. If the owner uploads a logo in /admin/settings, that
+ * uploaded logo replaces the default everywhere.
  */
+export const DEFAULT_LOGO = "/logo.jpg";
 export function LogoMark({ className = "h-10 w-10" }: { className?: string }) {
   const { settings } = useSiteSettings();
-  if (settings.logoUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={settings.logoUrl}
-        alt=""
-        aria-hidden
-        className={`shrink-0 rounded-xl bg-white object-contain shadow ${className}`}
-      />
-    );
-  }
-  const initials = settings.storeName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
   return (
-    <span
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={settings.logoUrl || DEFAULT_LOGO}
+      alt=""
       aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-white font-display text-[15px] font-black tracking-tight text-brand shadow ${className}`}
-    >
-      {initials || "JR"}
-    </span>
+      className={`shrink-0 rounded-2xl bg-white object-cover shadow ring-2 ring-gold/70 ${className}`}
+    />
   );
 }
 
@@ -40,29 +27,25 @@ export default function Logo({
   href = "/",
   markClassName,
 }: {
-  /** true on light backgrounds (dark text), false on the green header/footer */
+  /** true on light backgrounds (dark text), false on the black header/footer */
   dark?: boolean;
   href?: string | null;
   markClassName?: string;
 }) {
   const { settings } = useSiteSettings();
-  const inner = settings.logoUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={settings.logoUrl}
-      alt={settings.storeName}
-      className="h-11 w-auto max-w-[180px] rounded-lg object-contain"
-    />
-  ) : (
+  const inner = (
     <>
       <LogoMark className={markClassName} />
       <span className="leading-tight">
         <span
-          className={`block whitespace-nowrap font-display text-base font-extrabold tracking-tight sm:text-lg ${
+          className={`block whitespace-nowrap font-display text-base font-black uppercase italic tracking-tight sm:text-lg ${
             dark ? "text-ink" : "text-white"
           }`}
         >
-          {settings.storeName}
+          {settings.storeName.split(/\s+/)[0]}{" "}
+          <span className={dark ? "text-accent" : "text-gold"}>
+            {settings.storeName.split(/\s+/).slice(1).join(" ")}
+          </span>
         </span>
         <span className={`hidden text-[11px] sm:block ${dark ? "text-ink/55" : "text-white/70"}`}>
           {settings.tagline}

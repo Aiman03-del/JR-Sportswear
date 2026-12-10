@@ -1,0 +1,145 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { useSiteSettings } from "@/lib/settings";
+
+export interface ChatMsg { role: "user" | "assistant"; text: string; }
+
+const CHIPS = [
+  "ডেলিভারি চার্জ কত?",
+  "Size guide",
+  "কাস্টম জার্সি বানাবো",
+  "অর্ডার Track করবো",
+  "পেমেন্ট কিভাবে?",
+];
+
+function renderText(text: string) {
+  return text.split(/(\/(?:product\/[a-z0-9-]+|custom-jersey|track|shop|contact))/g).map((part, i) =>
+    part.startsWith("/") ? (
+      <Link key={i} href={part} className="font-bold text-cyan-dark underline">{part}</Link>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+}
+
+export function ChatPanel({ onClose }: { onClose: () => void }) {
+  const { settings } = useSiteSettings();
+  const [msgs, setMsgs] = useState<ChatMsg[]>([
+    { role: "assistant", text: "আসসালামু আলাইকুম! আমি JR Sportswear-এর সহকারী। জার্সি, দাম, সাইজ, ডেলিভারি বা কাস্টম জার্সি নিয়ে কি জানতে চান?" },
+  ]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
+
+  async function send(textRaw: string) {
+    const text = textRaw.trim().slice(0, 600);
+    if (!text || busy) return;
+    const next = [...msgs, { role: "user" as const, text }];
+    setMsgs(next);
+    setInput("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          history: next.slice(-8),
+          context: {
+            phone: settings.phone, email: settings.email,
+            deliveryInside: settings.deliveryInsideDhaka,
+            deliveryOutside: settings.deliveryOutsideDhaka,
+            deliveryDays: settings.deliveryDays,
+            whatsapp: settings.whatsappNumber, bkash: settings.bkashNumber,
+            nagad: settings.nagadNumber, openingHours: settings.openingHours,
+            address: [settings.shopLocation, settings.address].filter(Boolean).join(", "), city: settings.city,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setMsgs((m) => [...m, {
+        role: "assistant",
+        text: data.reply || `দুঃখিত, এখন উত্তর দিতে পারছি না। যোগাযোগ করুন: ${settings.phone}`,
+      }]);
+    } catch {
+      setMsgs((m) => [...m, {
+        role: "assistant",
+        text: `দুঃখিত, সংযোগে সমস্যা হচ্ছে। যোগাযোগ করুন: ${settings.phone}`,
+      }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <motion.div
+      initial={false}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 24, scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 320, damping: 28 }}
+      className="fixed bottom-24 right-4 z-[70] flex h-[min(560px,calc(100dvh-120px))] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-lift"
+      role="dialog" aria-label="JR Sportswear chat assistant"
+    >
+      <div className="speed-lines flex items-center gap-3 bg-brand-dark px-4 py-3 text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.jpg" alt="" className="h-10 w-10 rounded-xl bg-white object-cover ring-2 ring-gold/70" />
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="font-display text-sm font-black uppercase italic">JR <span className="text-gold">Sportswear</span></p>
+          <p className="text-[11px] text-white/70">সাধারণত সাথে সাথে উত্তর দেয়</p>
+        </div>
+        <button onClick={onClose} aria-label="Close chat"
+          className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold transition hover:bg-white/20">✕</button>
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto bg-sand/60 px-4 py-4">
+        {msgs.map((m, i) => (
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+              m.role === "user" ? "rounded-br-md bg-accent text-white" : "rounded-bl-md bg-white text-ink"
+            }`}>
+              {renderText(m.text)}
+            </div>
+          </div>
+        ))}
+        {busy && (
+          <div className="flex justify-start">
+            <div className="rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-sm text-ink/60 shadow-sm">
+              <span className="motion-safe:animate-pulse">লিখছি…</span>
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 border-t bg-white px-3 py-2">
+        {CHIPS.map((c) => (
+          <button key={c} onClick={() => send(c)} disabled={busy}
+            className="rounded-full border border-cyan/50 bg-cyan-light px-3 py-1.5 text-xs font-bold text-cyan-dark transition hover:bg-cyan hover:text-white disabled:opacity-50">
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); send(input); }}
+        className="flex gap-2 border-t bg-white p-3"
+      >
+        <input
+          value={input} onChange={(e) => setInput(e.target.value)} maxLength={600}
+          placeholder="আপনার প্রশ্ন লিখুন…" aria-label="Chat message"
+          className="min-w-0 flex-1 rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-cyan focus:ring-4 focus:ring-cyan/20"
+        />
+        <button type="submit" disabled={busy || !input.trim()}
+          className="slash shrink-0 bg-accent px-5 py-2.5 text-sm font-extrabold uppercase italic text-white transition hover:bg-accent-dark disabled:opacity-50">
+          পাঠান
+        </button>
+      </form>
+    </motion.div>
+  );
+}

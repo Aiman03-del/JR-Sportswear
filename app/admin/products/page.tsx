@@ -16,6 +16,7 @@ import { CategorySelect } from "@/components/admin/category-select";
 import {
   btnGhost, btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
+import { useAuth } from "@/lib/auth";
 
 function StockBadge({ stock }: { stock: number }) {
   if (stock <= 0)
@@ -26,6 +27,7 @@ function StockBadge({ stock }: { stock: number }) {
 }
 
 function ProductsInner() {
+  const { isAdmin } = useAuth();
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,6 +102,7 @@ function ProductsInner() {
       >
         <Pencil size={15} aria-hidden /> {labelled && "Edit"}
       </Link>
+      {isAdmin && (
       <button
         onClick={() => setToDelete(p)}
         aria-label={`Delete ${p.name}`}
@@ -108,6 +111,7 @@ function ProductsInner() {
       >
         <Trash2 size={15} aria-hidden /> {labelled && "Delete"}
       </button>
+      )}
     </span>
   );
 

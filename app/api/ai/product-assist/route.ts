@@ -1,6 +1,5 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import { requireTeam } from "@/lib/admin-server";
 
 // AI product assist (optional): polished name, description, badge and
 // team guess for a jersey, via Google Gemini's free tier.
@@ -9,9 +8,6 @@ import { NextResponse, type NextRequest } from "next/server";
 // to filename-based suggestions. Only the signed-in admin may call it,
 // so nobody can burn the store's free AI quota.
 
-const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "ausiaam83@gmail.com")
-  .trim()
-  .toLowerCase();
 
 // Free-tier flash models; GEMINI_MODEL overrides. If the first model is
 // unavailable on the key's tier, the next one is tried.
@@ -20,42 +16,7 @@ const MODELS = [
   "gemini-2.0-flash",
 ].filter((m, i, a) => a.indexOf(m) === i);
 
-async function requireAdmin(): Promise<NextResponse | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    return NextResponse.json(
-      { error: "Supabase is not configured on the server." },
-      { status: 503 }
-    );
-  }
-  const cookieStore = cookies();
-  const supabase = createServerClient(url, anonKey, {
-    cookies: {
-      getAll: () => cookieStore.getAll(),
-      setAll: (cookiesToSet) => {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          );
-        } catch {
-          // Route handler context; middleware refreshes the session.
-        }
-      },
-    },
-  });
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
-  if (user.email?.trim().toLowerCase() !== ADMIN_EMAIL) {
-    return NextResponse.json(
-      { error: "Only the store admin can use AI assist." },
-      { status: 403 }
-    );
-  }
-  return null;
-}
+const requireAdmin = () => requireTeam(true); // admin or staff
 
 export interface AiProductSuggestion {
   name: string;

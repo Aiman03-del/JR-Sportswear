@@ -211,6 +211,13 @@ export interface SiteSettings {
   instagramUrl: string;
   youtubeUrl: string;
   logoUrl: string;
+  whatsappNumber: string;
+  bkashNumber: string;
+  nagadNumber: string;
+  openingHours: string;
+  mapUrl: string;
+  shopLocation: string;
+  city: string;
 }
 
 /** Fallback used until Supabase settings load (or if the table is missing). */
@@ -228,6 +235,8 @@ export const defaultSiteSettings: SiteSettings = {
   instagramUrl: site.social.instagram,
   youtubeUrl: site.social.youtube,
   logoUrl: site.logoUrl,
+  whatsappNumber: "", bkashNumber: "", nagadNumber: "",
+  openingHours: "", mapUrl: "", shopLocation: "", city: "Dhaka",
 };
 
 interface SiteSettingsRow {
@@ -235,13 +244,15 @@ interface SiteSettingsRow {
   delivery_inside_dhaka: number; delivery_outside_dhaka: number; delivery_days: string;
   announcement: string; facebook_url: string; instagram_url: string; youtube_url: string;
   logo_url: string;
+  whatsapp_number?: string; bkash_number?: string; nagad_number?: string;
+  opening_hours?: string; map_url?: string; shop_location?: string; city?: string;
 }
 
 const toSiteSettings = (r: Partial<SiteSettingsRow>): SiteSettings => ({
   storeName: r.store_name || defaultSiteSettings.storeName,
   tagline: r.tagline || defaultSiteSettings.tagline,
-  phone: r.phone || defaultSiteSettings.phone,
-  email: r.email || defaultSiteSettings.email,
+  phone: r.phone || "",
+  email: r.email || "",
   address: r.address || defaultSiteSettings.address,
   deliveryInsideDhaka: r.delivery_inside_dhaka ?? defaultSiteSettings.deliveryInsideDhaka,
   deliveryOutsideDhaka: r.delivery_outside_dhaka ?? defaultSiteSettings.deliveryOutsideDhaka,
@@ -251,6 +262,13 @@ const toSiteSettings = (r: Partial<SiteSettingsRow>): SiteSettings => ({
   instagramUrl: r.instagram_url || "",
   youtubeUrl: r.youtube_url || "",
   logoUrl: r.logo_url || "",
+  whatsappNumber: r.whatsapp_number || "",
+  bkashNumber: r.bkash_number || "",
+  nagadNumber: r.nagad_number || "",
+  openingHours: r.opening_hours || "",
+  mapUrl: r.map_url || "",
+  shopLocation: r.shop_location || "",
+  city: r.city || "Dhaka",
 });
 
 /** Store settings from Supabase; silently falls back to defaults. */
@@ -286,6 +304,13 @@ export async function updateSiteSettings(s: SiteSettings): Promise<SiteSettings>
       instagram_url: s.instagramUrl.trim(),
       youtube_url: s.youtubeUrl.trim(),
       logo_url: s.logoUrl.trim(),
+      whatsapp_number: s.whatsappNumber.trim(),
+      bkash_number: s.bkashNumber.trim(),
+      nagad_number: s.nagadNumber.trim(),
+      opening_hours: s.openingHours.trim(),
+      map_url: s.mapUrl.trim(),
+      shop_location: s.shopLocation.trim(),
+      city: s.city.trim() || "Dhaka",
       updated_at: new Date().toISOString(),
     })
     .select()
@@ -649,5 +674,160 @@ export async function submitReview(input: {
     comment: input.comment.trim(),
     status: "pending",
   });
+  if (error) throw new Error(error.message);
+}
+
+// ------------------------------------------------------------- newsletter
+export interface Subscriber { id: string; email: string; createdAt: string; }
+
+/** Footer newsletter signup. Returns "duplicate" if already subscribed. */
+export async function subscribeNewsletter(email: string): Promise<"ok" | "duplicate"> {
+  const sb = requireSupabase();
+  const { error } = await sb.from("newsletter_subscribers")
+    .insert({ email: email.trim().toLowerCase() });
+  if (error) {
+    if (error.code === "23505" || /duplicate|unique/i.test(error.message)) return "duplicate";
+    throw new Error(error.message);
+  }
+  return "ok";
+}
+
+export async function getSubscribers(
+  params: PageParams
+): Promise<PageResult<Subscriber>> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], total: 0, available: false };
+  let q: any = sb.from("newsletter_subscribers").select("*", { count: "exact" });
+  const term = orTerm(params.search ?? "");
+  if (term) q = q.ilike("email", `%${term}%`);
+  const [from, to] = rangeOf(params);
+  const { data, error, count } = await q.order("created_at", { ascending: false }).range(from, to);
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], total: 0, available: false };
+    throw new Error(error.message);
+  }
+  return {
+    rows: (data as Array<{ id: string; email: string; created_at: string }>)
+      .map((r) => ({ id: r.id, email: r.email, createdAt: r.created_at })),
+    total: count ?? 0, available: true,
+  };
+}
+
+export async function deleteSubscriber(id: string): Promise<void> {
+  const sb = requireSupabase();
+  const { error } = await sb.from("newsletter_subscribers").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function exportSubscribersCsv(): Promise<string> {
+  const sb = requireSupabase();
+  const { data, error } = await sb.from("newsletter_subscribers")
+    .select("email,created_at").order("created_at", { ascending: false }).limit(10000);
+  if (error) throw new Error(error.message);
+  const rows = (data as Array<{ email: string; created_at: string }>)
+    .map((r) => `${r.email},${r.created_at}`);
+  return ["email,subscribed_at", ...rows].join("\n");
+}
+
+// ------------------------------------------------------------- team & FAQs
+export interface TeamMember {
+  email: string;
+  role: "admin" | "staff";
+  addedBy: string;
+  createdAt: string;
+}
+
+export async function getTeam(): Promise<{ rows: TeamMember[]; available: boolean }> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], available: false };
+  const { data, error } = await sb.from("admins").select("*").order("created_at");
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], available: false };
+    throw new Error(error.message);
+  }
+  return {
+    rows: (data as Array<{ email: string; role: string; added_by: string; created_at: string }>)
+      .map((r) => ({
+        email: r.email,
+        role: r.role === "admin" ? "admin" : "staff",
+        addedBy: r.added_by ?? "",
+        createdAt: r.created_at,
+      })),
+    available: true,
+  };
+}
+
+export async function addTeamMember(email: string, role: "admin" | "staff", addedBy: string) {
+  const sb = requireSupabase();
+  const { error } = await sb.from("admins")
+    .insert({ email: email.trim().toLowerCase(), role, added_by: addedBy });
+  if (error) {
+    if (error.code === "23505") throw new Error("এই email আগেই team-এ আছে।");
+    throw new Error(error.message);
+  }
+}
+
+export async function setTeamRole(email: string, role: "admin" | "staff") {
+  const sb = requireSupabase();
+  const { error } = await sb.from("admins").update({ role }).eq("email", email);
+  if (error) throw new Error(error.message);
+}
+
+export async function removeTeamMember(email: string) {
+  const sb = requireSupabase();
+  const { error } = await sb.from("admins").delete().eq("email", email);
+  if (error) throw new Error(error.message);
+}
+
+export interface CustomFaq {
+  id: string;
+  question: string;
+  answer: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+const toFaq = (r: { id: string; question: string; answer: string; sort_order: number; is_active: boolean }): CustomFaq => ({
+  id: r.id, question: r.question, answer: r.answer,
+  sortOrder: r.sort_order ?? 0, isActive: r.is_active !== false,
+});
+
+/** Active custom FAQs for the storefront (empty until table exists). */
+export async function getPublicFaqs(): Promise<CustomFaq[]> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from("faqs").select("*")
+    .eq("is_active", true).order("sort_order").order("created_at");
+  if (error) return [];
+  return (data as Parameters<typeof toFaq>[0][]).map(toFaq);
+}
+
+export async function getAllFaqs(): Promise<{ rows: CustomFaq[]; available: boolean }> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], available: false };
+  const { data, error } = await sb.from("faqs").select("*")
+    .order("sort_order").order("created_at");
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], available: false };
+    throw new Error(error.message);
+  }
+  return { rows: (data as Parameters<typeof toFaq>[0][]).map(toFaq), available: true };
+}
+
+export async function saveFaq(faq: Omit<CustomFaq, "id"> & { id?: string }) {
+  const sb = requireSupabase();
+  const row = {
+    question: faq.question.trim(), answer: faq.answer.trim(),
+    sort_order: faq.sortOrder, is_active: faq.isActive,
+  };
+  const { error } = faq.id
+    ? await sb.from("faqs").update(row).eq("id", faq.id)
+    : await sb.from("faqs").insert(row);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteFaq(id: string) {
+  const sb = requireSupabase();
+  const { error } = await sb.from("faqs").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }

@@ -13,12 +13,13 @@ import { AnimatePresence, Reveal, fadeUp, motion, stagger } from "@/components/m
 
 import { CATEGORIES } from "@/lib/site";
 import { toast } from "sonner";
+import { FaqAnswer } from "@/components/storefront/DeliveryInfo";
 
 function SectionHead({ eyebrow, title, note }: { eyebrow: string; title: string; note?: string }) {
   return (
     <Reveal>
       <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
-      <h2 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+      <h2 className="sport-heading mt-1.5 text-3xl sm:text-4xl">{title}</h2>
       {note && <p className="mt-2 max-w-xl text-sm text-ink/60">{note}</p>}
     </Reveal>
   );
@@ -87,12 +88,14 @@ export default function Home() {
           className="absolute inset-0 h-full w-full object-cover object-[72%_center]"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-brand-dark via-brand-dark/92 to-brand-dark/60 lg:via-brand-dark/88 lg:to-brand-dark/10" />
+        <div className="speed-lines pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+        <div className="pointer-events-none absolute -right-10 top-0 h-full w-40 -skew-x-12 bg-gradient-to-b from-cyan/25 via-pink/20 to-gold/25 blur-sm" aria-hidden />
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:py-24 lg:py-28">
           <motion.div variants={stagger} initial="hidden" animate="show" className="max-w-2xl">
             <motion.span variants={fadeUp} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-gold" /> 2026-27 Season Collection
             </motion.span>
-            <motion.h1 variants={fadeUp} className="mt-5 font-display text-[2.6rem] font-black leading-[1.04] tracking-tight sm:text-6xl">
+            <motion.h1 variants={fadeUp} className="sport-heading mt-5 text-[2.6rem] leading-[1.02] sm:text-6xl">
               Wear Your Team.<br />
               <span className="text-gold">Own Every Matchday.</span>
             </motion.h1>
@@ -102,7 +105,7 @@ export default function Home() {
             </motion.p>
             <motion.div variants={fadeUp} className="mt-8 flex flex-wrap gap-3">
               <motion.a href="/shop" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-7 py-3.5 font-bold shadow-lift transition-colors hover:bg-accent-dark">
+                className="slash inline-flex items-center gap-2 bg-accent px-8 py-3.5 font-bold uppercase italic shadow-lift transition-colors hover:bg-accent-dark">
                 Shop the Collection <ArrowRight size={18} />
               </motion.a>
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
@@ -175,7 +178,7 @@ export default function Home() {
           <div>
             <Reveal>
               <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold">Why JR Sportswear</p>
-              <h2 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">A small collection,<br />done properly.</h2>
+              <h2 className="sport-heading mt-1.5 text-3xl sm:text-4xl">A small collection,<br />done properly.</h2>
               <p className="mt-4 max-w-md leading-relaxed text-white/80">
                 We don&apos;t list hundreds of random kits. We stock a short, curated line of the jerseys
                 Bangladeshi fans actually wear — player-version fabric, clean stitching, true colours,
@@ -219,6 +222,24 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ---------- Custom Jersey CTA ---------- */}
+      <section className="mx-auto max-w-7xl px-4 pb-14 sm:pb-16">
+        <Reveal className="speed-lines relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-white sm:px-12">
+          <div className="relative flex flex-wrap items-center gap-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.jpg" alt="JR Sportswear" className="h-24 w-24 rounded-3xl bg-white object-cover shadow-lift ring-2 ring-gold/70" />
+            <div className="min-w-[240px] flex-1">
+              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-cyan">Custom Jersey</p>
+              <h2 className="sport-heading mt-1 text-3xl sm:text-4xl">নিজের নামে <span className="text-gold">জার্সি বানান</span></h2>
+              <p className="mt-2 max-w-xl text-white/80">নাম, নম্বর, টিমের logo — live preview দেখে নিজের মতো করে জার্সি অর্ডার করুন।</p>
+            </div>
+            <Link href="/custom-jersey" className="slash inline-flex items-center gap-2 bg-accent px-8 py-3.5 font-bold uppercase italic shadow-lift transition hover:bg-accent-dark">
+              জার্সি বানান <ArrowRight size={18} />
+            </Link>
+          </div>
+        </Reveal>
+      </section>
+
       {/* ---------- FAQ ---------- */}
       <section className="mx-auto max-w-3xl px-4 pb-14 sm:pb-16">
         <div className="text-center">
@@ -240,7 +261,7 @@ export default function Home() {
                   {open && (
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-                      <p className="px-5 pb-5 text-sm leading-relaxed text-ink/70">{f.a}</p>
+                      <p className="px-5 pb-5 text-sm leading-relaxed text-ink/70"><FaqAnswer q={f.q} a={f.a} /></p>
                     </motion.div>
                   )}
                 </AnimatePresence>

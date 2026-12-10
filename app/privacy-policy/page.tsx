@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Your choices</h2>
-        <p>You can check out as a guest without an account. To ask about, correct or delete your information, contact us at {site.email} or via the <Link href="/contact">contact page</Link>.</p>
+        <p>You can check out as a guest without an account. To ask about, correct or delete your information, contact us via the <Link href="/contact">contact page</Link>.</p>
       </section>
     </StaticPage>
   );

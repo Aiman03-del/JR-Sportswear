@@ -20,10 +20,25 @@ export interface Product {
   createdAt?: string;
 }
 
+export interface Customization {
+  style: string;
+  bodyColor: string;
+  sleeveColor: string;
+  trimColor: string;
+  collar: string;
+  customerName: string;
+  number: string;
+  frontText: string;
+  logoUrl?: string;
+  summary: string;
+}
+
 export interface CartItem {
   productId: string;
   size: string;
   qty: number;
+  /** Present for custom-jersey items (productId is a unique custom-* id). */
+  custom?: { name: string; price: number; image: string; customization: Customization };
 }
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
@@ -44,6 +59,7 @@ export interface OrderItem {
   size: string;
   qty: number;
   price: number;
+  customization?: Customization;
 }
 
 export interface Order {

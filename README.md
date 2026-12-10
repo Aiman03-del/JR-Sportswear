@@ -282,3 +282,28 @@ form also still works.
 Code lives in GitHub repo **Aiman03-del/JR-Sportswear**. Vercel is connected to that repo, so **pushing to GitHub auto-deploys the live site** — do not deploy to Vercel directly. Remember to set the Supabase env vars in Vercel first, and finish the Google OAuth setup above.
 
 <!-- ImageKit env configured 2026-12-10 -->
+
+
+Theme: logo palette — black base, cyan #22b8e6, hot pink #dd1c77, yellow #f5b921 (tailwind.config.ts tokens). Default logo: public/logo.jpg.
+
+
+Custom jersey: /custom-jersey builder; prices in lib/site.ts `customJersey` (basePrice, logoPrice, deliveryDays). Customer chat widget: rule-based by default; set GEMINI_API_KEY in Vercel env for full AI answers (strictly shop topics, Bangla default, mirrors user language).
+
+## Admin accounts (multi-admin)
+
+Two admins: `ausiaam83@gmail.com` and `jahidrana717@gmail.com`. Both can
+sign in and manage everything; neither can be blocked. Configured via
+`NEXT_PUBLIC_ADMIN_EMAILS` (comma-separated, overrides the old
+`NEXT_PUBLIC_ADMIN_EMAIL`) and the `is_admin()` function in
+`supabase/schema.sql` — keep both in sync when changing admins.
+
+## Team roles & FAQs
+
+- **Team** (`/admin/admins`, admin-only): add Admins (full access) or
+  Staff (products add/edit/bulk, orders + status, reviews, subscribers
+  view/export; no settings/team/users/FAQ/product-delete). Staff see a
+  "Staff Panel". Members must log in with the exact email added. The two
+  seed owners in `NEXT_PUBLIC_ADMIN_EMAILS`/`is_admin()` can never be
+  locked out.
+- **FAQs**: `/faq` auto-generates delivery/city/payment/custom-jersey/
+  contact answers from Settings; admins add custom FAQs at `/admin/faqs`.

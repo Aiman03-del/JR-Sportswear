@@ -6,11 +6,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: "#0b3d2e", dark: "#06231b", light: "#e7f0ec" },
-        accent: { DEFAULT: "#c8102e", dark: "#a50d26" },
-        gold: "#c9a227",
-        sand: "#f6f3ec",
-        ink: "#141816",
+        brand: { DEFAULT: "#0b0b10", dark: "#050507", light: "#e8f7fc" },
+        cyan: { DEFAULT: "#22b8e6", dark: "#0e8fbc", light: "#e8f7fc" },
+        pink: { DEFAULT: "#f27ba7", hot: "#dd1c77", light: "#fdeef4" },
+        yellow: { DEFAULT: "#f5b921", dark: "#d99a06", light: "#fef6e0" },
+        accent: { DEFAULT: "#dd1c77", dark: "#b81363" },
+        gold: "#f5b921",
+        sand: "#f6f6f4",
+        ink: "#111114",
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
@@ -35,8 +38,8 @@ const config: Config = {
         "dialog-out": "dialog-out 0.15s ease-in",
       },
       boxShadow: {
-        card: "0 1px 2px rgba(20,24,22,.06), 0 8px 24px -12px rgba(20,24,22,.18)",
-        lift: "0 2px 4px rgba(20,24,22,.08), 0 20px 40px -16px rgba(20,24,22,.28)",
+        card: "0 1px 2px rgba(17,17,20,.06), 0 8px 24px -12px rgba(17,17,20,.18)",
+        lift: "0 2px 4px rgba(17,17,20,.08), 0 20px 40px -16px rgba(17,17,20,.28)",
       },
     },
   },

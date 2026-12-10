@@ -55,9 +55,10 @@ export default function CheckoutPage() {
         customer: form.name,
         phone: form.phone,
         address: form.note ? `${form.address} (Note: ${form.note})` : form.address,
-        area: form.area === "inside" ? "Inside Dhaka" : "Outside Dhaka",
+        area: form.area === "inside" ? `Inside ${settings.city}` : `Outside ${settings.city}`,
         payment: form.payment,
         items: cart.map((c) => {
+          if (c.custom) return { name: c.custom.name, size: c.size, qty: c.qty, price: c.custom.price, customization: c.custom.customization };
           const p = products.find((x) => x.id === c.productId)!;
           return { productId: p.id, name: p.name, size: c.size, qty: c.qty, price: p.price };
         }),
@@ -121,8 +122,8 @@ export default function CheckoutPage() {
                   value={form.area}
                   onValueChange={(v) => set("area", v)}
                   options={[
-                    { value: "inside", label: `Inside Dhaka — ৳${settings.deliveryInsideDhaka}` },
-                    { value: "outside", label: `Outside Dhaka — ৳${settings.deliveryOutsideDhaka}` },
+                    { value: "inside", label: `Inside ${settings.city} — ৳${settings.deliveryInsideDhaka}` },
+                    { value: "outside", label: `Outside ${settings.city} — ৳${settings.deliveryOutsideDhaka}` },
                   ]}
                 /></div>
               <label className="text-sm font-medium">Order Note (optional)
@@ -135,14 +136,21 @@ export default function CheckoutPage() {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(["Cash on Delivery", "bKash"] as const).map((m) => (
                 <label key={m} className={`cursor-pointer rounded-lg border p-4 transition ${form.payment === m ? "border-brand bg-brand-light" : "border-black/15"}`}>
-                  <input type="radio" name="payment" className="mr-2 accent-[#0b3d2e]" checked={form.payment === m} onChange={() => set("payment", m)} />
+                  <input type="radio" name="payment" className="mr-2 accent-[#dd1c77]" checked={form.payment === m} onChange={() => set("payment", m)} />
                   <span className="font-semibold">{m}</span>
                   <span className="mt-1 block text-xs text-ink/60">
-                    {m === "Cash on Delivery" ? "Pay when your jersey arrives." : "Send advance to our bKash number after ordering."}
+                    {m === "Cash on Delivery" ? "Pay when your jersey arrives." : settings.bkashNumber ? `Send advance to bKash: ${settings.bkashNumber}` : "Send advance to our bKash number after ordering."}
                   </span>
                 </label>
               ))}
             </div>
+            {(settings.bkashNumber || settings.nagadNumber || settings.whatsappNumber) && (
+              <p className="mt-4 rounded-xl bg-cyan-light px-4 py-3 text-sm">
+                {settings.bkashNumber && <>bKash: <b>{settings.bkashNumber}</b>{" · "}</>}
+                {settings.nagadNumber && <>Nagad: <b>{settings.nagadNumber}</b>{" · "}</>}
+                {settings.whatsappNumber && <>WhatsApp: <b>{settings.whatsappNumber}</b></>}
+              </p>
+            )}
           </section>
         </div>
 
@@ -150,7 +158,8 @@ export default function CheckoutPage() {
           <h2 className="font-bold">Order Summary</h2>
           <div className="mt-4 space-y-3">
             {cart.map((c) => {
-              const p = products.find((x) => x.id === c.productId);
+              const found = products.find((x) => x.id === c.productId);
+              const p = found ?? (c.custom ? { name: c.custom.name, price: c.custom.price, image: c.custom.image } : null);
               if (!p) return null;
               return (
                 <div key={c.productId + c.size} className="flex items-center gap-3 text-sm">
@@ -158,7 +167,7 @@ export default function CheckoutPage() {
                   <img src={p.image} alt={p.name} className="h-12 w-12 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-1 font-medium">{p.name}</p>
-                    <p className="text-xs text-ink/50">Size {c.size} × {c.qty}</p>
+                    <p className="text-xs text-ink/50">Size {c.size} × {c.qty}</p>{c.custom && <p className="text-xs font-semibold text-accent">{c.custom.customization.summary}</p>}
                   </div>
                   <span className="font-semibold">{taka(p.price * c.qty)}</span>
                 </div>

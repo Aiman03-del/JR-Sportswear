@@ -11,14 +11,32 @@ export const site = {
     "Shop premium club, national team, retro football jerseys and shorts in Bangladesh. Cash on delivery, bKash payment, delivery all over the country.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://jr-sportswear.vercel.app",
   // The one admin account. Keep in sync with is_admin() in supabase/schema.sql.
-  adminEmail: (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "ausiaam83@gmail.com").trim().toLowerCase(),
+  // Admin accounts (comma-separated env overrides; both owners by default).
+  adminEmails: (
+    process.env.NEXT_PUBLIC_ADMIN_EMAILS ||
+    process.env.NEXT_PUBLIC_ADMIN_EMAIL ||
+    "ausiaam83@gmail.com,jahidrana717@gmail.com"
+  )
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+  adminEmail: (
+    process.env.NEXT_PUBLIC_ADMIN_EMAILS ||
+    process.env.NEXT_PUBLIC_ADMIN_EMAIL ||
+    "ausiaam83@gmail.com"
+  )
+    .split(",")[0]
+    .trim()
+    .toLowerCase(),
   // TODO Siam: replace with the real shop phone / email / address.
-  phone: "+880 1XXX-XXXXXX",
-  phoneHref: "tel:+8801XXXXXXXXX",
-  email: "hello@jrsportswear.example",
+  phone: "", // real number comes from admin Settings (site_settings)
+  phoneHref: "",
+  email: "",
   address: "Bangladesh — delivery all over the country",
   delivery: { insideDhaka: 60, outsideDhaka: 120, days: "2–4 working days" },
   announcement: "Cash on delivery all over Bangladesh",
+  // Custom jersey pricing — edit HERE (BDT). Name+number printing included.
+  customJersey: { basePrice: 850, logoPrice: 150, deliveryDays: "5–7 working days" },
   logoUrl: "",
   social: {
     facebook: "",
@@ -57,5 +75,11 @@ export const NAV = [
   { label: "Home", href: "/" },
   { label: "Shop All", href: "/shop" },
   ...CATEGORIES.slice(0, 3).map((c) => ({ label: c.name, href: `/category/${c.slug}` })),
+  { label: "Custom Jersey", href: "/custom-jersey" },
   { label: "Track Order", href: "/track" },
 ];
+
+/** True when the email belongs to a store admin account. */
+export function isAdminEmail(email?: string | null): boolean {
+  return Boolean(email && site.adminEmails.includes(email.trim().toLowerCase()));
+}

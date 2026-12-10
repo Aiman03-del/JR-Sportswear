@@ -5,6 +5,7 @@ import { AuthProvider } from "@/lib/auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
+import { ChatWidget } from "@/components/storefront/chat/ChatWidget";
 import { MotionProvider } from "@/components/motion";
 import { site } from "@/lib/site";
 import { Toaster } from "@/components/ui/sonner";
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     url: site.url,
     siteName: site.name,
     type: "website",
-    images: [{ url: "/images/hero.jpg" }],
+    images: [{ url: "/logo.jpg" }],
   },
 };
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
           <CartDrawer />
+          <Suspense fallback={null}><ChatWidget /></Suspense>
           <Toaster />
         </ShopProvider></SiteSettingsProvider></AuthProvider></MotionProvider>
       </body>

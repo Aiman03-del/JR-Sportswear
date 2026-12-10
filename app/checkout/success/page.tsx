@@ -5,11 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2, PackageSearch } from "../../../components/icons";
 import { taka, type Order } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
+import { useSiteSettings } from "@/lib/settings";
 
 function Success() {
   const params = useSearchParams();
   const code = params.get("code") ?? "";
   const { user } = useAuth();
+  const { settings } = useSiteSettings();
   const [order, setOrder] = useState<Order | null>(null);
 
   useEffect(() => {
@@ -42,6 +44,19 @@ function Success() {
         </p>
       ) : (
         <p className="mt-3 text-ink/70">Your order is confirmed. We will call you to confirm before dispatch.</p>
+      )}
+      {(settings.phone || settings.whatsappNumber) && (
+        <p className="mt-5 text-sm text-ink/65">
+          কোনো প্রশ্ন থাকলে যোগাযোগ করুন:{" "}
+          {settings.phone && <a className="font-bold text-accent" href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>{settings.phone}</a>}
+          {settings.phone && settings.whatsappNumber && " · "}
+          {settings.whatsappNumber && (
+            <a className="font-bold text-accent" target="_blank" rel="noreferrer"
+              href={`https://wa.me/${settings.whatsappNumber.replace(/[^\d]/g, "").replace(/^0/, "880")}`}>
+              WhatsApp {settings.whatsappNumber}
+            </a>
+          )}
+        </p>
       )}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link

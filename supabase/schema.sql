@@ -5,8 +5,9 @@
 --
 -- AUTH MODEL (authentic Supabase Auth — Google + email/password):
 --   * Customers sign up / log in (Google or email). Guest checkout works.
---   * The ADMIN is one named account: ausiaam83@gmail.com
---     (app env NEXT_PUBLIC_ADMIN_EMAIL must match the email in is_admin()
+--   * The ADMINS are two named accounts: ausiaam83@gmail.com and
+--     jahidrana717@gmail.com (app env NEXT_PUBLIC_ADMIN_EMAILS must match
+--     the emails in is_admin()
 --     below — change both together if the admin email ever changes).
 --   * Products: public read; insert/update/delete ONLY admin.
 --   * Orders: anyone may insert (guest or logged-in, user_id must be
@@ -67,15 +68,85 @@ create index if not exists orders_created_at_idx   on public.orders (created_at 
 create index if not exists orders_phone_idx        on public.orders (phone);
 create index if not exists orders_user_id_idx      on public.orders (user_id);
 
--- ------------------------------------------------------------- admin check
--- The one admin account. Keep in sync with NEXT_PUBLIC_ADMIN_EMAIL.
+-- ------------------------------------------------------------- admins
+-- Admin accounts managed from /admin/admins. The two seed owners are
+-- also hard-coded in is_admin() as a fallback, so lockout is impossible
+-- even if every row is deleted; added admins live only in this table.
+create table if not exists public.admins (
+  email      text primary key,
+  role       text not null default 'staff' check (role in ('admin', 'staff')),
+  added_by   text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.admins add column if not exists role text not null default 'staff';
+insert into public.admins (email, role, added_by) values
+  ('ausiaam83@gmail.com', 'admin', 'seed'),
+  ('jahidrana717@gmail.com', 'admin', 'seed')
+on conflict (email) do update set role = 'admin';
+
 create or replace function public.is_admin()
 returns boolean
 language sql
 stable
+security definer
+set search_path = public
 as $$
-  select coalesce(lower(auth.jwt() ->> 'email'), '') = 'ausiaam83@gmail.com'
+  select coalesce(lower(auth.jwt() ->> 'email'), '') in
+           ('ausiaam83@gmail.com', 'jahidrana717@gmail.com')
+      or exists (
+           select 1 from public.admins a
+           where a.email = coalesce(lower(auth.jwt() ->> 'email'), '')
+             and a.role = 'admin'
+         )
 $$;
+
+-- Staff can run day-to-day shop work (products, orders, reviews,
+-- subscribers) but not settings, team, users or FAQs.
+create or replace function public.is_staff_or_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.is_admin()
+      or exists (
+           select 1 from public.admins a
+           where a.email = coalesce(lower(auth.jwt() ->> 'email'), '')
+         )
+$$;
+
+alter table public.admins enable row level security;
+drop policy if exists "admins admin read"   on public.admins;
+drop policy if exists "admins admin insert" on public.admins;
+drop policy if exists "admins admin update" on public.admins;
+drop policy if exists "admins admin delete" on public.admins;
+create policy "admins admin read" on public.admins
+  for select to authenticated
+  using (public.is_admin() or email = coalesce(lower(auth.jwt() ->> 'email'), ''));
+create policy "admins admin insert" on public.admins
+  for insert to authenticated with check (public.is_admin());
+create policy "admins admin update" on public.admins
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admins admin delete" on public.admins
+  for delete to authenticated using (public.is_admin());
+
+-- Custom FAQs shown on /faq under the auto-generated ones.
+create table if not exists public.faqs (
+  id         uuid primary key default gen_random_uuid(),
+  question   text not null,
+  answer     text not null,
+  sort_order int not null default 0,
+  is_active  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.faqs enable row level security;
+drop policy if exists "faqs public read"  on public.faqs;
+drop policy if exists "faqs admin write"  on public.faqs;
+create policy "faqs public read" on public.faqs
+  for select using (is_active or public.is_admin());
+create policy "faqs admin write" on public.faqs
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ------------------------------------------------------------ row security
 alter table public.products enable row level security;
@@ -92,9 +163,9 @@ drop policy if exists "products admin delete"  on public.products;
 create policy "products public read" on public.products
   for select using (true);
 create policy "products admin insert" on public.products
-  for insert to authenticated with check (public.is_admin());
+  for insert to authenticated with check (public.is_staff_or_admin());
 create policy "products admin update" on public.products
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+  for update to authenticated using (public.is_staff_or_admin()) with check (public.is_staff_or_admin());
 create policy "products admin delete" on public.products
   for delete to authenticated using (public.is_admin());
 
@@ -110,9 +181,9 @@ create policy "orders public insert" on public.orders
   for insert with check (user_id is null or user_id = auth.uid());
 create policy "orders owner or admin read" on public.orders
   for select to authenticated
-  using (public.is_admin() or user_id = auth.uid());
+  using (public.is_staff_or_admin() or user_id = auth.uid());
 create policy "orders admin update" on public.orders
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+  for update to authenticated using (public.is_staff_or_admin()) with check (public.is_staff_or_admin());
 create policy "orders admin delete" on public.orders
   for delete to authenticated using (public.is_admin());
 
@@ -170,11 +241,11 @@ create policy "product images public read" on storage.objects
   for select using (bucket_id = 'product-images');
 create policy "product images admin upload" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'product-images' and public.is_admin());
+  with check (bucket_id = 'product-images' and public.is_staff_or_admin());
 create policy "product images admin update" on storage.objects
   for update to authenticated
-  using (bucket_id = 'product-images' and public.is_admin())
-  with check (bucket_id = 'product-images' and public.is_admin());
+  using (bucket_id = 'product-images' and public.is_staff_or_admin())
+  with check (bucket_id = 'product-images' and public.is_staff_or_admin());
 create policy "product images admin delete" on storage.objects
   for delete to authenticated
   using (bucket_id = 'product-images' and public.is_admin());
@@ -198,10 +269,44 @@ create table if not exists public.site_settings (
   instagram_url         text not null default '',
   youtube_url           text not null default '',
   logo_url              text not null default '',
+  whatsapp_number       text not null default '',
+  bkash_number          text not null default '',
+  nagad_number          text not null default '',
+  opening_hours         text not null default '',
+  map_url               text not null default '',
+  shop_location         text not null default '',
+  city                  text not null default 'Dhaka',
   updated_at            timestamptz not null default now()
 );
 
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;
+-- Added later (safe on existing databases):
+alter table public.site_settings add column if not exists whatsapp_number text not null default '';
+alter table public.site_settings add column if not exists bkash_number text not null default '';
+alter table public.site_settings add column if not exists nagad_number text not null default '';
+alter table public.site_settings add column if not exists opening_hours text not null default '';
+alter table public.site_settings add column if not exists map_url text not null default '';
+alter table public.site_settings add column if not exists shop_location text not null default '';
+alter table public.site_settings add column if not exists city text not null default 'Dhaka';
+
+-- Newsletter subscribers (footer signup): anyone may subscribe,
+-- only the admin can read/delete the list.
+create table if not exists public.newsletter_subscribers (
+  id         uuid primary key default gen_random_uuid(),
+  email      text not null unique,
+  created_at timestamptz not null default now()
+);
+create index if not exists newsletter_created_at_idx on public.newsletter_subscribers (created_at desc);
+alter table public.newsletter_subscribers enable row level security;
+drop policy if exists "newsletter public insert" on public.newsletter_subscribers;
+drop policy if exists "newsletter admin read" on public.newsletter_subscribers;
+drop policy if exists "newsletter admin delete" on public.newsletter_subscribers;
+create policy "newsletter public insert" on public.newsletter_subscribers
+  for insert with check (true);
+create policy "newsletter admin read" on public.newsletter_subscribers
+  for select to authenticated using (public.is_staff_or_admin());
+create policy "newsletter admin delete" on public.newsletter_subscribers
+  for delete to authenticated using (public.is_admin());
 
 alter table public.site_settings enable row level security;
 
@@ -355,7 +460,7 @@ create policy "reviews approved public read" on public.product_reviews
   for select using (status = 'approved');
 create policy "reviews own or admin read" on public.product_reviews
   for select to authenticated
-  using (public.is_admin() or user_id = auth.uid());
+  using (public.is_staff_or_admin() or user_id = auth.uid());
 create policy "reviews customer insert" on public.product_reviews
   for insert to authenticated
   with check (
@@ -364,9 +469,9 @@ create policy "reviews customer insert" on public.product_reviews
     and not public.is_blocked(auth.uid())
   );
 create policy "reviews admin update" on public.product_reviews
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+  for update to authenticated using (public.is_staff_or_admin()) with check (public.is_staff_or_admin());
 create policy "reviews admin delete" on public.product_reviews
-  for delete to authenticated using (public.is_admin());
+  for delete to authenticated using (public.is_staff_or_admin());
 
 -- Blocked logged-in users cannot place orders. Guest checkout
 -- (user_id null) is unchanged.

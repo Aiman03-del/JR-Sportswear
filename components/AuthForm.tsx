@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Mail } from "./icons";
@@ -23,7 +23,7 @@ const input =
   "w-full rounded-lg border border-black/15 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand disabled:opacity-60";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const { configured, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const { configured, user, loading: authLoading, isAdmin, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"), mode === "login" ? "/account" : "/account");
@@ -34,6 +34,16 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState(() => params.get("error") || "");
   const [notice, setNotice] = useState("");
   const isLogin = mode === "login";
+  const redirected = useRef(false);
+  // Client fallback: middleware normally bounces logged-in users away
+  // from /login and /signup; this covers client-side navigation too.
+  useEffect(() => {
+    if (authLoading || !user || redirected.current) return;
+    redirected.current = true;
+    toast.info("আপনি ইতিমধ্যে লগইন করা আছেন");
+    const dest = params.get("next") ? next : isAdmin ? "/admin" : "/account";
+    router.replace(dest);
+  }, [authLoading, user, isAdmin, next, params, router]);
 
   const run = async (kind: "google" | "email", fn: () => Promise<void>) => {
     setBusy(kind);
