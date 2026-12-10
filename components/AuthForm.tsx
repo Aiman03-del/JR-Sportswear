@@ -30,7 +30,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"google" | "email" | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => params.get("error") || "");
   const [notice, setNotice] = useState("");
   const isLogin = mode === "login";
 
