@@ -77,7 +77,10 @@ export {
   FiChevronLeft as ChevronLeft,
   FiUserCheck as UserCheck,
   FiUserX as UserX,
+  FiBriefcase as Briefcase,
 } from "react-icons/fi";
+
+export { FaCrown as CrownIcon } from "react-icons/fa6";
 
 export {
   FaFacebookF as FacebookIcon,
