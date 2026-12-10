@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useSiteSettings } from "@/lib/settings";
 
 /**
- * Store logo. Default is the client's real shield logo (/logo.jpg),
+ * Store logo. Default is the client's real shield logo (/logo.png),
  * shown in a rounded badge so its white corners look intentional on
  * dark surfaces. If the owner uploads a logo in /admin/settings, that
  * uploaded logo replaces the default everywhere.
  */
-export const DEFAULT_LOGO = "/logo.jpg";
+export const DEFAULT_LOGO = "/logo.png";
 export function LogoMark({ className = "h-9 w-9 sm:h-10 sm:w-10" }: { className?: string }) {
   const { settings } = useSiteSettings();
   return (
@@ -17,7 +17,7 @@ export function LogoMark({ className = "h-9 w-9 sm:h-10 sm:w-10" }: { className?
       src={settings.logoUrl || DEFAULT_LOGO}
       alt=""
       aria-hidden
-      className={`shrink-0 rounded-2xl bg-white object-cover shadow ring-2 ring-gold/70 ${className}`}
+      className={`shrink-0 rounded-2xl object-contain shadow ring-2 ring-gold/70 ${className}`}
     />
   );
 }

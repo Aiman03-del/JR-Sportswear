@@ -73,7 +73,7 @@ export function CustomJerseyBuilder() {
       custom: {
         name: `Custom Jersey — ${cleanName} #${number}`,
         price: unit,
-        image: logoUrl || "/logo.jpg",
+        image: logoUrl || "/logo.png",
         customization: {
           style: style.label, bodyColor: style.body, sleeveColor: style.sleeve,
           trimColor: style.trim, collar, customerName: cleanName, number,

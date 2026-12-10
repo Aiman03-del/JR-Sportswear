@@ -227,7 +227,7 @@ export default function Home() {
         <Reveal className="speed-lines relative overflow-hidden rounded-3xl bg-brand-dark px-6 py-12 text-white sm:px-12 sm:py-16">
           <div className="relative flex flex-wrap items-center gap-8">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.jpg" alt="JR Sportswear" className="h-24 w-24 rounded-3xl bg-white object-cover shadow-lift ring-2 ring-gold/70" />
+            <img src="/logo.png" alt="JR Sportswear" className="h-24 w-24 rounded-3xl object-contain shadow-lift ring-2 ring-gold/70" />
             <div className="min-w-[240px] flex-1">
               <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-cyan">Custom Jersey</p>
               <h2 className="sport-heading mt-1 text-3xl sm:text-4xl">Make a Jersey <span className="text-gold">With Your Name</span></h2>

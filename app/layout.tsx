@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     url: site.url,
     siteName: site.name,
     type: "website",
-    images: [{ url: "/logo.jpg" }],
+    images: [{ url: "/logo.png" }],
   },
 };
 
