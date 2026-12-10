@@ -84,7 +84,7 @@ export default function Header() {
           <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X /> : <Menu />}
           </button>
-          <Logo />
+          <Logo showText={false} markClassName="h-12 w-12 sm:h-14 sm:w-14" />
           <form onSubmit={search} className="mx-4 hidden flex-1 md:flex">
             <div className="relative w-full max-w-xl">
               <input

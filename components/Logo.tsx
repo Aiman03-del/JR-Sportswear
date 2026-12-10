@@ -17,7 +17,7 @@ export function LogoMark({ className = "h-9 w-9 sm:h-10 sm:w-10" }: { className?
       src={settings.logoUrl || DEFAULT_LOGO}
       alt=""
       aria-hidden
-      className={`shrink-0 rounded-2xl object-contain shadow ring-2 ring-gold/70 ${className}`}
+      className={`shrink-0 object-contain ${className}`}
     />
   );
 }
@@ -26,17 +26,18 @@ export default function Logo({
   dark = false,
   href = "/",
   markClassName,
+  showText = true,
 }: {
-  /** true on light backgrounds (dark text), false on the black header/footer */
   dark?: boolean;
   href?: string | null;
   markClassName?: string;
+  showText?: boolean;
 }) {
   const { settings } = useSiteSettings();
   const inner = (
     <>
       <LogoMark className={markClassName} />
-      <span className="leading-tight">
+      {showText && (<span className="leading-tight">
         <span
           className={`block whitespace-nowrap font-display text-[15px] font-black uppercase italic tracking-tight sm:text-lg ${
             dark ? "text-ink" : "text-white"
@@ -50,7 +51,7 @@ export default function Logo({
         <span className={`hidden text-[11px] sm:block ${dark ? "text-ink/55" : "text-white/70"}`}>
           {settings.tagline}
         </span>
-      </span>
+      </span>)}
     </>
   );
   if (!href) return <span className="flex min-w-0 items-center gap-2 sm:gap-2.5">{inner}</span>;

@@ -88,7 +88,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
     >
       <div className="speed-lines flex items-center gap-3 bg-brand-dark px-4 py-3 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" className="h-10 w-10 rounded-xl object-contain ring-2 ring-gold/70" />
+        <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="font-display text-sm font-black uppercase italic">JR <span className="text-gold">Assistant</span></p>
           <p className="text-[11px] text-white/70">Ask me anything about jerseys · replies instantly</p>

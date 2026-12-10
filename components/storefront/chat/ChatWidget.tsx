@@ -20,7 +20,7 @@ export function ChatWidget() {
         className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-[70] flex items-center gap-2 rounded-full bg-accent py-3 pl-3 pr-4 font-display text-sm font-black uppercase italic text-white shadow-lift transition hover:bg-accent-dark"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" className="h-8 w-8 rounded-full object-contain ring-2 ring-white/70" />
+        <img src="/logo.png" alt="" className="h-8 w-8 object-contain" />
         {open ? "Close" : "Ask JR"}
       </motion.button>
     </>
