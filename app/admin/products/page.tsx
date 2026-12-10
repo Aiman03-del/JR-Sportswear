@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Download, ExternalLink, Layers, Loader2, Package, Pencil, Plus, Search, SearchX, Star, Trash2 } from "../../../components/icons";
@@ -10,7 +10,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { CATEGORIES, taka, type Product } from "@/lib/types";
-import { deleteProduct, fetchProducts } from "@/lib/api";
+import { deleteProduct, fetchProducts, fetchProductsPage } from "@/lib/api";
+import Pagination from "@/components/admin/Pagination";
 import {
   btnGhost, btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
@@ -32,26 +33,34 @@ function ProductsInner() {
   const [category, setCategory] = useState("All");
   const [toDelete, setToDelete] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
 
   // Topbar search lands here as /admin/products?q=…
   useEffect(() => {
     const q = searchParams.get("q");
-    if (q !== null) setQuery(q);
+    if (q !== null) { setQuery(q); setPage(1); }
   }, [searchParams]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setProducts(await fetchProducts());
+      const res = await fetchProductsPage({ page, pageSize, search: query, category });
+      setProducts(res.rows);
+      setTotal(res.total);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load products.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, pageSize, query, category]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const t = setTimeout(load, query ? 350 : 0);
+    return () => clearTimeout(t);
+  }, [load, query]);
 
   const remove = async () => {
     if (!toDelete || deleting) return;
@@ -70,17 +79,7 @@ function ProductsInner() {
     }
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return products.filter(
-      (p) =>
-        (category === "All" || p.category === category) &&
-        (!q ||
-          p.name.toLowerCase().includes(q) ||
-          p.team.toLowerCase().includes(q) ||
-          p.slug.toLowerCase().includes(q))
-    );
-  }, [products, query, category]);
+  const filtered = products; // already searched/filtered/paginated server-side
 
   const actions = (p: Product, labelled = false) => (
     <span className="flex items-center gap-1.5">
@@ -119,11 +118,12 @@ function ProductsInner() {
         action={
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => {
-                downloadTextFile("jr-sportswear-products.csv", productsToCsv(products));
-                toast.success("CSV export হলো", { description: `${products.length}টা প্রোডাক্ট` });
+              onClick={async () => {
+                const all = await fetchProducts();
+                downloadTextFile("jr-sportswear-products.csv", productsToCsv(all));
+                toast.success("CSV export হলো", { description: `${all.length}টা প্রোডাক্ট` });
               }}
-              disabled={!products.length}
+              disabled={!total}
               className={`${btnGhost} disabled:opacity-50`}
             >
               <Download size={16} aria-hidden /> Export CSV
@@ -146,7 +146,7 @@ function ProductsInner() {
             <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" aria-hidden />
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); setPage(1); }}
               type="search"
               placeholder="Search by name, team or slug…"
               aria-label="Search products"
@@ -155,7 +155,7 @@ function ProductsInner() {
           </div>
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => { setCategory(e.target.value); setPage(1); }}
             aria-label="Filter by category"
             className={`${inputCls} sm:w-52`}
           >
@@ -165,13 +165,13 @@ function ProductsInner() {
             ))}
           </select>
           <p className="shrink-0 text-sm font-semibold text-ink/50" aria-live="polite">
-            {loading ? "Loading…" : `${filtered.length} of ${products.length} products`}
+            {loading ? "Loading…" : `${total} products`}
           </p>
         </div>
 
         {loading ? (
           <SkeletonRows />
-        ) : products.length === 0 ? (
+        ) : total === 0 && !query && category === "All" ? (
           <EmptyState
             icon={<Package size={28} aria-hidden />}
             title="No products yet"
@@ -263,6 +263,14 @@ function ProductsInner() {
             </ul>
           </>
         )}
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          label="products"
+          onPageChange={setPage}
+          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </Card>
 
       <AlertDialog open={toDelete !== null} onOpenChange={(open) => { if (!open && !deleting) setToDelete(null); }}>

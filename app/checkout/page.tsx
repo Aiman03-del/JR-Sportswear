@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
-import { createOrder } from "@/lib/api";
+import { createOrder, getMyProfile } from "@/lib/api";
 import { useAuth, userDisplayName } from "@/lib/auth";
 import { toast } from "sonner";
 import { useSiteSettings } from "@/lib/settings";
@@ -25,6 +25,12 @@ export default function CheckoutPage() {
     }));
   }, [user]);
   const [placing, setPlacing] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+
+  useEffect(() => {
+    if (!user) { setBlocked(false); return; }
+    getMyProfile(user.id).then((p) => setBlocked(Boolean(p?.isBlocked))).catch(() => {});
+  }, [user]);
   const [error, setError] = useState("");
   const { settings } = useSiteSettings();
   const delivery = form.area === "inside" ? settings.deliveryInsideDhaka : settings.deliveryOutsideDhaka;
@@ -34,6 +40,11 @@ export default function CheckoutPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (blocked) {
+      setError("Your account is blocked, so you cannot place orders. Contact the store if you think this is a mistake.");
+      toast.error("Account blocked", { description: "Orders are disabled for this account." });
+      return;
+    }
     setPlacing(true);
     setError("");
     try {
@@ -83,6 +94,11 @@ export default function CheckoutPage() {
         <div className="space-y-6">
           <section className="rounded-2xl border border-black/[0.06] bg-white shadow-card p-6">
             <h2 className="font-bold">Delivery Information</h2>
+            {blocked && (
+              <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-accent">
+                Your account is blocked, so you cannot place orders. Contact the store if you think this is a mistake.
+              </p>
+            )}
             {user ? (
               <p className="mt-2 text-sm text-ink/60">Ordering as <b>{user.email}</b> — this order will appear in <Link href="/account/orders" className="font-semibold text-brand hover:underline">My Orders</Link>.</p>
             ) : (
@@ -148,8 +164,8 @@ export default function CheckoutPage() {
             <p className="flex justify-between text-lg font-extrabold text-brand"><span>Total</span><span>{taka(total)}</span></p>
           </div>
           {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{error}</p>}
-          <button disabled={placing} className="mt-5 w-full rounded-xl bg-accent py-3.5 shadow font-bold text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60">
-            {placing ? "Placing order…" : `Place Order — ${taka(total)}`}
+          <button disabled={placing || blocked} className="mt-5 w-full rounded-xl bg-accent py-3.5 shadow font-bold text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60">
+            {blocked ? "Account blocked" : placing ? "Placing order…" : `Place Order — ${taka(total)}`}
           </button>
           <p className="mt-3 text-center text-xs text-ink/50">We call to confirm your order before dispatch.</p>
         </aside>

@@ -4,6 +4,8 @@ A jersey e-commerce store built with **Next.js (App Router) + React + TypeScript
 
 There is **no demo/seed data** in the code: the shop starts empty and fills up as products are added from the admin panel (or directly in Supabase). Cart and wishlist are the visitor's own selections and stay in the browser.
 
+> **Handing this site to a client?** See **[HANDOVER.md](HANDOVER.md)** (Bangla checklist): what accounts/info to ask the client for, every env var and where to get it, step-by-step setup order, and free-tier limits. The client must use their own Supabase/ImageKit/Vercel accounts.
+
 ## Quick Start
 
 ```bash
@@ -124,7 +126,8 @@ Public:
 Private (protected, see below):
 - `/account`, `/account/orders`, `/account/settings`
 - `/admin` dashboard, `/admin/products`, `/admin/products/new`,
-  `/admin/products/[id]/edit`, `/admin/orders`, `/admin/settings`
+  `/admin/products/[id]/edit`, `/admin/products/bulk`, `/admin/orders`,
+  `/admin/users`, `/admin/reviews`, `/admin/settings`
   (shared admin layout/sidebar, real nested routes — not tabs)
 
 ## Protected Routes & Security
@@ -173,6 +176,35 @@ client code — never put the service_role key or DB password in the app.
   fields for one order only when both match exactly.
 - Email confirmation stays ON; password reset goes through
   `/auth/callback` → `/reset-password`.
+
+## User Management, Blocking & Reviews
+
+- **`/admin/users`** — every registered customer (name, email, phone,
+  joined date, order count, Active/Blocked status) with search, filter
+  and pagination (10/20/50 per page). **Block** (with optional reason)
+  or **Unblock** from the table; the admin account itself cannot be
+  blocked. Profiles are created automatically on signup
+  (`profiles` table + trigger) and existing accounts are backfilled
+  when the schema runs.
+- **Block behaviour (enforced by RLS, not just UI):** a blocked
+  logged-in user cannot place orders or post reviews, and sees a
+  blocked notice at checkout, on the product review form and in
+  My Account. They can still browse/log in. Guest checkout
+  (`user_id` null) is unchanged. Customers can edit their own
+  name/phone but a DB trigger stops them changing block status/email.
+- **`/admin/reviews`** — review moderation with search/filter/pagination:
+  Approve / Reject / Delete, plus **Block reviewer** shortcut.
+  Customers submit reviews from the product page (logged-in only,
+  star rating + comment); reviews start **pending** and only approved
+  ones show on the storefront (with average rating).
+- **Pagination:** Users, Reviews, Products and Orders admin lists all
+  use server-side Supabase range queries with total counts, page
+  numbers, prev/next and a 10/20/50 page-size selector;
+  search/filter resets to page 1.
+- **Schema re-run required:** after pulling this code, re-run
+  `supabase/schema.sql` in Supabase SQL Editor once (safe to re-run)
+  to create `profiles` + `product_reviews` and the blocked-user
+  policies. Until then the pages show a setup notice and nothing breaks.
 
 ## Customize Korben Jekhane (where to edit)
 

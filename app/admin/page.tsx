@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, Clock, Package, Plus, Settings, ShoppingBag, Store, TrendingUp,
+  ArrowRight, Clock, MessageSquare, Package, Plus, Settings, ShoppingBag, Store, TrendingUp, Users,
 } from "../../components/icons";
 import { taka, type Order, type Product } from "@/lib/types";
-import { fetchOrders, fetchProducts } from "@/lib/api";
+import { fetchOrders, fetchProducts, getProfiles } from "@/lib/api";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
   btnPrimary, Card, CardHeader, EmptyState, ErrorBanner, PageHeader, SkeletonRows,
@@ -14,14 +14,20 @@ import {
 export default function AdminDashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [userCount, setUserCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all([fetchProducts(), fetchOrders()])
-      .then(([p, o]) => {
+    Promise.all([
+      fetchProducts(),
+      fetchOrders(),
+      getProfiles({ page: 1, pageSize: 1 }).catch(() => null),
+    ])
+      .then(([p, o, u]) => {
         setProducts(p);
         setOrders(o);
+        setUserCount(u && u.available ? u.total : null);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load data from Supabase."))
       .finally(() => setLoading(false));
@@ -46,6 +52,11 @@ export default function AdminDashboardPage() {
       chip: pending ? "bg-amber-50 text-amber-700" : "bg-green-50 text-green-700",
     },
     {
+      icon: Users, label: "Total Users", value: userCount === null ? "—" : String(userCount),
+      note: userCount === null ? "Run latest schema to enable" : "Registered accounts",
+      chip: "bg-violet-50 text-violet-700",
+    },
+    {
       icon: Package, label: "Products", value: String(products.length),
       note: outOfStock ? `${outOfStock} out of stock` : "Live on the storefront",
       chip: "bg-red-50 text-accent",
@@ -56,6 +67,8 @@ export default function AdminDashboardPage() {
     { href: "/admin/products/new", icon: Plus, title: "Add a product", text: "Upload a jersey photo and set its price." },
     { href: "/admin/orders", icon: ShoppingBag, title: "Manage orders", text: pending ? `${pending} order${pending > 1 ? "s" : ""} waiting for confirmation.` : "Review and update order statuses." },
     { href: "/", icon: Store, title: "View storefront", text: "See the shop exactly as customers see it." },
+    { href: "/admin/users", icon: Users, title: "Manage users", text: "See customers and block misbehaving accounts." },
+    { href: "/admin/reviews", icon: MessageSquare, title: "Moderate reviews", text: "Approve or reject customer reviews." },
     { href: "/admin/settings", icon: Settings, title: "Store settings", text: "Admin account, delivery charges and setup." },
   ];
 
@@ -73,7 +86,7 @@ export default function AdminDashboardPage() {
       {error && <ErrorBanner message={error} />}
 
       {/* Stat cards */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
         {stats.map(({ icon: Icon, label, value, note, chip }) => (
           <Card key={label} className="p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">

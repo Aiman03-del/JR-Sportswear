@@ -405,3 +405,249 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
   const { error } = await sb.from("orders").update({ status }).eq("id", id);
   if (error) throw new Error(error.message);
 }
+
+// ------------------------------------------- pagination / users / reviews
+import type { Profile, ProductReview, ReviewStatus } from "./types";
+
+export interface PageResult<T> {
+  rows: T[];
+  total: number;
+  /** false when the table does not exist yet (schema re-run pending). */
+  available: boolean;
+}
+
+export interface PageParams {
+  page: number; // 1-based
+  pageSize: number;
+  search?: string;
+}
+
+const rangeOf = ({ page, pageSize }: PageParams): [number, number] => [
+  (Math.max(1, page) - 1) * pageSize,
+  Math.max(1, page) * pageSize - 1,
+];
+
+/** Missing table (schema section not run yet) -> graceful empty state. */
+const isMissingTable = (error: { code?: string; message?: string } | null) =>
+  Boolean(
+    error &&
+      (error.code === "42P01" ||
+        error.code === "PGRST205" ||
+        /does not exist|schema cache/i.test(error.message ?? ""))
+  );
+
+// Escape PostgREST or() filter syntax in user search text.
+const orTerm = (s: string) => s.replace(/[,()*%\\]/g, " ").trim();
+
+export async function fetchProductsPage(
+  params: PageParams & { category?: string }
+): Promise<PageResult<Product>> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], total: 0, available: true };
+  let q: any = sb.from("products").select("*", { count: "exact" });
+  if (params.category && params.category !== "All") q = q.eq("category", params.category);
+  const term = orTerm(params.search ?? "");
+  if (term) q = q.or(`name.ilike.%${term}%,team.ilike.%${term}%,slug.ilike.%${term}%`);
+  const [from, to] = rangeOf(params);
+  const { data, error, count } = await q
+    .order("featured", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  if (error) throw new Error(error.message);
+  return { rows: (data as ProductRow[]).map(toProduct), total: count ?? 0, available: true };
+}
+
+export async function fetchOrdersPage(
+  params: PageParams & { status?: string }
+): Promise<PageResult<Order> & { pending: number; statusCounts: Record<string, number> }> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], total: 0, available: true, pending: 0, statusCounts: {} };
+  let q: any = sb.from("orders").select("*", { count: "exact" });
+  if (params.status && params.status !== "all") q = q.eq("status", params.status);
+  const term = orTerm(params.search ?? "");
+  if (term) q = q.or(`order_code.ilike.%${term}%,customer_name.ilike.%${term}%,phone.ilike.%${term}%`);
+  const [from, to] = rangeOf(params);
+  const [{ data, error, count }, countsRes] = await Promise.all([
+    q.order("created_at", { ascending: false }).range(from, to),
+    sb.from("orders").select("status"),
+  ]);
+  if (error) throw new Error(error.message);
+  const statusCounts: Record<string, number> = {};
+  for (const r of (countsRes.data ?? []) as { status: string }[])
+    statusCounts[r.status] = (statusCounts[r.status] ?? 0) + 1;
+  return {
+    rows: (data as OrderRow[]).map(toOrder),
+    total: count ?? 0,
+    available: true,
+    pending: statusCounts.pending ?? 0,
+    statusCounts,
+  };
+}
+
+interface ProfileRow {
+  id: string; email: string | null; name: string | null; phone: string | null;
+  is_blocked: boolean; blocked_reason: string | null; created_at: string;
+}
+
+const toProfile = (r: ProfileRow): Profile => ({
+  id: r.id,
+  email: r.email ?? "",
+  name: r.name ?? "",
+  phone: r.phone ?? "",
+  isBlocked: Boolean(r.is_blocked),
+  blockedReason: r.blocked_reason ?? "",
+  createdAt: r.created_at,
+});
+
+/** Admin user list (RLS: admin reads all). Empty + available=false until
+ *  the profiles schema section has been run in Supabase. */
+export async function getProfiles(
+  params: PageParams & { filter?: "all" | "active" | "blocked" }
+): Promise<PageResult<Profile>> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], total: 0, available: false };
+  let q: any = sb.from("profiles").select("*", { count: "exact" });
+  if (params.filter === "blocked") q = q.eq("is_blocked", true);
+  if (params.filter === "active") q = q.eq("is_blocked", false);
+  const term = orTerm(params.search ?? "");
+  if (term) q = q.or(`name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%`);
+  const [from, to] = rangeOf(params);
+  const { data, error, count } = await q.order("created_at", { ascending: false }).range(from, to);
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], total: 0, available: false };
+    throw new Error(error.message);
+  }
+  const rows = (data as ProfileRow[]).map(toProfile);
+  // Orders count per user on this page.
+  if (rows.length) {
+    const { data: orderRows } = await sb
+      .from("orders")
+      .select("user_id")
+      .in("user_id", rows.map((r) => r.id));
+    const counts = new Map<string, number>();
+    for (const o of (orderRows ?? []) as { user_id: string }[])
+      counts.set(o.user_id, (counts.get(o.user_id) ?? 0) + 1);
+    for (const r of rows) r.ordersCount = counts.get(r.id) ?? 0;
+  }
+  return { rows, total: count ?? 0, available: true };
+}
+
+/** Block/unblock a customer (admin only — RLS + trigger enforce it;
+ *  the admin account itself is guarded in the UI). */
+export async function setUserBlocked(
+  id: string,
+  blocked: boolean,
+  reason = ""
+): Promise<void> {
+  const sb = requireSupabase();
+  const { error } = await sb
+    .from("profiles")
+    .update({ is_blocked: blocked, blocked_reason: blocked ? reason.trim() || null : null })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Own profile (for blocked notices). Null when missing/unconfigured. */
+export async function getMyProfile(userId: string): Promise<Profile | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.from("profiles").select("*").eq("id", userId).maybeSingle();
+    if (error || !data) return null;
+    return toProfile(data as ProfileRow);
+  } catch {
+    return null;
+  }
+}
+
+interface ReviewRow {
+  id: string; product_id: string; user_id: string; customer_name: string | null;
+  rating: number; comment: string; status: ReviewStatus; created_at: string;
+  products?: { name: string; slug: string } | null;
+}
+
+const toReview = (r: ReviewRow): ProductReview => ({
+  id: r.id,
+  productId: r.product_id,
+  productName: r.products?.name,
+  productSlug: r.products?.slug,
+  userId: r.user_id,
+  customerName: r.customer_name ?? "Customer",
+  rating: r.rating,
+  comment: r.comment ?? "",
+  status: r.status,
+  createdAt: r.created_at,
+});
+
+/** Admin review moderation list, newest first. */
+export async function getReviewsAdmin(
+  params: PageParams & { status?: "all" | ReviewStatus }
+): Promise<PageResult<ProductReview>> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], total: 0, available: false };
+  let q: any = sb
+    .from("product_reviews")
+    .select("*, products(name, slug)", { count: "exact" });
+  if (params.status && params.status !== "all") q = q.eq("status", params.status);
+  const term = orTerm(params.search ?? "");
+  if (term) q = q.or(`customer_name.ilike.%${term}%,comment.ilike.%${term}%`);
+  const [from, to] = rangeOf(params);
+  const { data, error, count } = await q.order("created_at", { ascending: false }).range(from, to);
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], total: 0, available: false };
+    throw new Error(error.message);
+  }
+  return { rows: (data as ReviewRow[]).map(toReview), total: count ?? 0, available: true };
+}
+
+export async function moderateReview(id: string, status: ReviewStatus): Promise<void> {
+  const sb = requireSupabase();
+  const { error } = await sb.from("product_reviews").update({ status }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteReview(id: string): Promise<void> {
+  const sb = requireSupabase();
+  const { error } = await sb.from("product_reviews").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Approved reviews for the product page. Empty when table missing. */
+export async function getProductReviews(productId: string): Promise<ProductReview[]> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  try {
+    const { data, error } = await sb
+      .from("product_reviews")
+      .select("*")
+      .eq("product_id", productId)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) return [];
+    return (data as ReviewRow[]).map(toReview);
+  } catch {
+    return [];
+  }
+}
+
+/** Submit a review as the logged-in customer. RLS forces status=pending
+ *  and rejects blocked users; it shows after admin approval. */
+export async function submitReview(input: {
+  productId: string;
+  userId: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+}): Promise<void> {
+  const sb = requireSupabase();
+  const { error } = await sb.from("product_reviews").insert({
+    product_id: input.productId,
+    user_id: input.userId,
+    customer_name: input.customerName.trim() || "Customer",
+    rating: Math.min(5, Math.max(1, Math.round(input.rating))),
+    comment: input.comment.trim(),
+    status: "pending",
+  });
+  if (error) throw new Error(error.message);
+}

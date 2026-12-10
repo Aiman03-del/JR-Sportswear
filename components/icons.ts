@@ -70,6 +70,12 @@ export {
   FiGlobe as Globe,
   FiHome as Home,
   FiRefreshCw as RefreshCw,
+  FiUsers as Users,
+  FiMessageSquare as MessageSquare,
+  FiSlash as Ban,
+  FiChevronLeft as ChevronLeft,
+  FiUserCheck as UserCheck,
+  FiUserX as UserX,
 } from "react-icons/fi";
 
 export {

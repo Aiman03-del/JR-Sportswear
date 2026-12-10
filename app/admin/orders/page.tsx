@@ -4,7 +4,8 @@ import {
   CalendarDays, ChevronDown, Mail, MapPin, Phone, Search, SearchX, ShoppingBag, User, Wallet,
 } from "../../../components/icons";
 import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from "@/lib/types";
-import { fetchOrders, updateOrderStatus } from "@/lib/api";
+import { fetchOrdersPage, updateOrderStatus } from "@/lib/api";
+import Pagination from "@/components/admin/Pagination";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
 import { toast } from "sonner";
@@ -18,20 +19,32 @@ export default function AdminOrdersPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setOrders(await fetchOrders());
+      const res = await fetchOrdersPage({ page, pageSize, search: query, status: filter });
+      setOrders(res.rows);
+      setTotal(res.total);
+      setPendingCount(res.pending);
+      setStatusCounts(res.statusCounts);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load orders.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, pageSize, query, filter]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const t = setTimeout(load, query ? 350 : 0);
+    return () => clearTimeout(t);
+  }, [load, query]);
 
   const changeStatus = async (order: Order, status: OrderStatus) => {
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
@@ -54,24 +67,15 @@ export default function AdminOrdersPage() {
       return next;
     });
 
-  const pending = orders.filter((o) => o.status === "pending").length;
+  const pending = pendingCount;
   const counts = useMemo(() => {
-    const c = new Map<Filter, number>([["all", orders.length]]);
-    for (const s of ORDER_STATUSES) c.set(s, orders.filter((o) => o.status === s).length);
+    const c = new Map<Filter, number>();
+    c.set("all", Object.values(statusCounts).reduce((a, b) => a + b, 0));
+    for (const st of ORDER_STATUSES) c.set(st, statusCounts[st] ?? 0);
     return c;
-  }, [orders]);
+  }, [statusCounts]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return orders.filter(
-      (o) =>
-        (filter === "all" || o.status === filter) &&
-        (!q ||
-          o.code.toLowerCase().includes(q) ||
-          o.customer.toLowerCase().includes(q) ||
-          o.phone.includes(q))
-    );
-  }, [orders, filter, query]);
+  const filtered = orders; // searched/filtered/paginated server-side
 
   const chips: { value: Filter; label: string }[] = [
     { value: "all", label: "All" },
@@ -103,7 +107,7 @@ export default function AdminOrdersPage() {
             return (
               <button
                 key={value}
-                onClick={() => setFilter(value)}
+                onClick={() => { setFilter(value); setPage(1); }}
                 aria-pressed={active}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
                   active
@@ -123,7 +127,7 @@ export default function AdminOrdersPage() {
           <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" aria-hidden />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             type="search"
             placeholder="Search code, customer or phone…"
             aria-label="Search orders"
@@ -135,7 +139,7 @@ export default function AdminOrdersPage() {
       <div className="mt-5 space-y-4">
         {loading ? (
           <Card className="overflow-hidden"><SkeletonRows /></Card>
-        ) : orders.length === 0 ? (
+        ) : total === 0 && !query && filter === "all" ? (
           <Card>
             <EmptyState
               icon={<ShoppingBag size={28} aria-hidden />}
@@ -253,6 +257,16 @@ export default function AdminOrdersPage() {
             );
           })
         )}
+        <Card className="overflow-hidden">
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            label="orders"
+            onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          />
+        </Card>
       </div>
     </>
   );

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle, ChevronRight, ExternalLink, Layers, LayoutDashboard, Loader2, LogOut,
-  Mail, Menu, Package, PlusCircle, Search, Settings, ShieldAlert, ShoppingBag,
-  Store, X,
+  Mail, Menu, MessageSquare, Package, PlusCircle, Search, Settings, ShieldAlert, ShoppingBag,
+  Store, Users, X,
 } from "../icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "@/components/Logo";
@@ -27,6 +27,8 @@ const NAV = [
   { label: "Add Product", href: "/admin/products/new", icon: PlusCircle },
   { label: "Bulk Add", href: "/admin/products/bulk", icon: Layers },
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
+  { label: "Users", href: "/admin/users", icon: Users },
+  { label: "Reviews", href: "/admin/reviews", icon: MessageSquare },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
@@ -47,6 +49,8 @@ function breadcrumb(pathname: string): { label: string; href?: string }[] {
   if (/^\/admin\/products\/[^/]+\/edit$/.test(pathname))
     return [{ label: "Products", href: "/admin/products" }, { label: "Edit Product" }];
   if (pathname === "/admin/orders") return [{ label: "Orders" }];
+  if (pathname === "/admin/users") return [{ label: "Users" }];
+  if (pathname === "/admin/reviews") return [{ label: "Reviews" }];
   if (pathname === "/admin/settings") return [{ label: "Settings" }];
   return [{ label: "Admin" }];
 }

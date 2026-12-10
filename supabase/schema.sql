@@ -214,3 +214,165 @@ create policy "site settings admin insert" on public.site_settings
   for insert to authenticated with check (public.is_admin());
 create policy "site settings admin update" on public.site_settings
   for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ------------------------------------------------- user management + reviews
+-- Profiles mirror auth.users so the admin can see customers and block
+-- misbehaving accounts. A blocked logged-in user cannot place orders or
+-- post reviews (enforced in RLS below, not just in the UI). Guest
+-- checkout (user_id null) still works. Reviews start as 'pending' and
+-- only show on the storefront after admin approval in /admin/reviews.
+create table if not exists public.profiles (
+  id             uuid primary key references auth.users (id) on delete cascade,
+  email          text,
+  name           text,
+  phone          text,
+  is_blocked     boolean not null default false,
+  blocked_reason text,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+
+create table if not exists public.product_reviews (
+  id            uuid primary key default gen_random_uuid(),
+  product_id    uuid not null references public.products (id) on delete cascade,
+  user_id       uuid not null references auth.users (id) on delete cascade,
+  customer_name text,
+  rating        integer not null check (rating between 1 and 5),
+  comment       text not null default '',
+  status        text not null default 'pending'
+                check (status in ('pending','approved','rejected')),
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists profiles_created_at_idx on public.profiles (created_at desc);
+create index if not exists product_reviews_product_idx on public.product_reviews (product_id, status, created_at desc);
+create index if not exists product_reviews_status_idx on public.product_reviews (status, created_at desc);
+
+-- Blocked check as security definer: policies on orders/product_reviews
+-- can call it without RLS recursion on profiles.
+create or replace function public.is_blocked(p_user_id uuid default auth.uid())
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select coalesce(
+    (select p.is_blocked from public.profiles p where p.id = p_user_id),
+    false
+  )
+$$;
+revoke all on function public.is_blocked(uuid) from public;
+grant execute on function public.is_blocked(uuid) to anon, authenticated;
+
+-- New signup -> profile row (name/phone from auth metadata).
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, name, phone)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
+    new.raw_user_meta_data ->> 'phone'
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Backfill accounts created before this section existed.
+insert into public.profiles (id, email, name, phone, created_at)
+select
+  u.id, u.email,
+  coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
+  u.raw_user_meta_data ->> 'phone',
+  u.created_at
+from auth.users u
+on conflict (id) do nothing;
+
+-- A customer may edit own name/phone, but never unblock themselves or
+-- change email/id: only the admin may change those columns.
+create or replace function public.protect_profile_columns()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    if new.is_blocked is distinct from old.is_blocked
+       or new.blocked_reason is distinct from old.blocked_reason
+       or new.email is distinct from old.email
+       or new.id is distinct from old.id then
+      raise exception 'Only the admin can change block status or email';
+    end if;
+  end if;
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_columns on public.profiles;
+create trigger protect_profile_columns
+  before update on public.profiles
+  for each row execute function public.protect_profile_columns();
+
+alter table public.profiles enable row level security;
+alter table public.product_reviews enable row level security;
+
+drop policy if exists "profiles own or admin read" on public.profiles;
+drop policy if exists "profiles own or admin update" on public.profiles;
+drop policy if exists "profiles admin insert" on public.profiles;
+drop policy if exists "profiles admin delete" on public.profiles;
+create policy "profiles own or admin read" on public.profiles
+  for select to authenticated
+  using (public.is_admin() or id = auth.uid());
+create policy "profiles own or admin update" on public.profiles
+  for update to authenticated
+  using (public.is_admin() or id = auth.uid())
+  with check (public.is_admin() or id = auth.uid());
+create policy "profiles admin insert" on public.profiles
+  for insert to authenticated with check (public.is_admin());
+create policy "profiles admin delete" on public.profiles
+  for delete to authenticated using (public.is_admin());
+
+drop policy if exists "reviews approved public read" on public.product_reviews;
+drop policy if exists "reviews own or admin read" on public.product_reviews;
+drop policy if exists "reviews customer insert" on public.product_reviews;
+drop policy if exists "reviews admin update" on public.product_reviews;
+drop policy if exists "reviews admin delete" on public.product_reviews;
+create policy "reviews approved public read" on public.product_reviews
+  for select using (status = 'approved');
+create policy "reviews own or admin read" on public.product_reviews
+  for select to authenticated
+  using (public.is_admin() or user_id = auth.uid());
+create policy "reviews customer insert" on public.product_reviews
+  for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and status = 'pending'
+    and not public.is_blocked(auth.uid())
+  );
+create policy "reviews admin update" on public.product_reviews
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "reviews admin delete" on public.product_reviews
+  for delete to authenticated using (public.is_admin());
+
+-- Blocked logged-in users cannot place orders. Guest checkout
+-- (user_id null) is unchanged.
+drop policy if exists "orders public insert" on public.orders;
+create policy "orders public insert" on public.orders
+  for insert with check (
+    user_id is null
+    or (user_id = auth.uid() and not public.is_blocked(auth.uid()))
+  );

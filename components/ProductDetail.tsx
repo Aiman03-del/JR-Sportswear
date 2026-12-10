@@ -5,6 +5,7 @@ import { Banknote, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Tru
 import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
+import ProductReviews from "@/components/ProductReviews";
 import { categoryHref } from "@/lib/site";
 import { Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
@@ -115,6 +116,8 @@ export default function ProductDetail({ slug }: { slug: string }) {
           </motion.div>
         </motion.div>
       </div>
+
+      <ProductReviews productId={product.id} />
 
       {related.length > 0 && (
         <section className="mt-16">

@@ -73,3 +73,29 @@ export const slugify = (s: string) =>
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+
+export interface Profile {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  isBlocked: boolean;
+  blockedReason: string;
+  createdAt: string;
+  ordersCount?: number;
+}
+
+export type ReviewStatus = "pending" | "approved" | "rejected";
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  productName?: string;
+  productSlug?: string;
+  userId: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  status: ReviewStatus;
+  createdAt: string;
+}

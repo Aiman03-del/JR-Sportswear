@@ -1,0 +1,161 @@
+# JR Sportswear — ক্লায়েন্ট হ্যান্ডওভার / সেটআপ গাইড
+
+এই সাইটটা আরেকজনকে (ক্লায়েন্টকে) দেওয়ার সময় এই গাইড অনুসরণ করুন।
+
+**সবচেয়ে গুরুত্বপূর্ণ নিয়ম:** ক্লায়েন্টের সাইট চলবে **ক্লায়েন্টের নিজের অ্যাকাউন্টে** —
+তার নিজের Supabase, নিজের ImageKit, নিজের Vercel। আপনার (সিয়ামের) Supabase /
+ImageKit-এর ফ্রি কোটা ক্লায়েন্টের সাইটে ব্যবহার হবে না। আপনার নিজের কপি আপনার
+কাছেই থাকবে, নিজের মতো সাজানোর জন্য। সব অ্যাকাউন্টই ফ্রি প্ল্যানে চলবে, টাকা লাগবে না।
+
+---
+
+## ১. ক্লায়েন্টের কাছ থেকে যা যা নিতে হবে (চেকলিস্ট)
+
+ক্লায়েন্টকে বলুন নিচের অ্যাকাউন্টগুলো **তার নিজের ইমেইল দিয়ে** খুলতে (সব ফ্রি):
+
+- [ ] **Supabase অ্যাকাউন্ট + একটা প্রজেক্ট** — supabase.com (ডাটাবেস, লগইন, অর্ডার এখানে থাকে)
+- [ ] **ImageKit অ্যাকাউন্ট** — imagekit.io (প্রোডাক্টের ছবির স্টোরেজ + CDN)
+- [ ] **Google Cloud অ্যাকাউন্ট** — console.cloud.google.com (Google লগইনের জন্য OAuth লাগবে)
+- [ ] **Vercel অ্যাকাউন্ট** — vercel.com (সাইট হোস্টিং; বা ক্লায়েন্টের নিজের হোস্টিং)
+- [ ] **Gemini API key (ঐচ্ছিক)** — aistudio.google.com/apikey থেকে ফ্রি key, শুধু অ্যাডমিনের "AI দিয়ে সাজান" বাটনের জন্য। না দিলেও সাইট পুরোপুরি চলবে।
+- [ ] **ডোমেইন (ঐচ্ছিক)** — নিজের ডোমেইন চাইলে (যেমন `shopname.com`); না হলে Vercel-এর ফ্রি `*.vercel.app` ঠিকানাই চলবে।
+
+ক্লায়েন্টের কাছ থেকে তথ্য হিসেবে নিন:
+
+- [ ] **অ্যাডমিন Gmail** — যে Gmail দিয়ে তিনি অ্যাডমিন প্যানেলে ঢুকবেন (শুধু এই একটা অ্যাকাউন্টই অ্যাডমিন হবে)
+- [ ] দোকানের নাম ও ট্যাগলাইন
+- [ ] দোকানের **ফোন নম্বর, ইমেইল, ঠিকানা**
+- [ ] **লোগো** ছবি (PNG হলে ভালো)
+- [ ] **ডেলিভারি চার্জ** — ঢাকার ভেতরে কত, বাইরে কত, কত দিনে ডেলিভারি
+- [ ] **bKash / Nagad নম্বর** — সাইটে দেখাতে চাইলে
+- [ ] Facebook / Instagram / YouTube পেজের লিংক (থাকলে)
+
+> ⚠️ **গোপন key কখনো WhatsApp/চ্যাটে পাঠাতে বলবেন না।** Secret key গুলো
+> (নিচে চিহ্নিত) ক্লায়েন্ট নিজে Vercel-এর সেটিংসে বসাবেন, অথবা স্ক্রিন শেয়ার করে
+> সরাসরি বসিয়ে দেবেন। কারো পাসওয়ার্ডও নেওয়ার দরকার নেই।
+
+---
+
+## ২. Vercel-এ যে env var গুলো বসাতে হবে
+
+Vercel প্রজেক্ট → **Settings → Environment Variables**-এ নিচের সবগুলো বসান
+(Production + Preview + Development — তিনটাতেই), তারপর Redeploy করুন।
+তালিকাটা প্রজেক্টের `.env.example` ফাইলেও আছে।
+
+| Env var | কোথা থেকে পাবেন | গোপন? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Dashboard → Project Settings → API → **Project URL** | না, পাবলিক |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Dashboard → Project Settings → API → **anon public key** | না, পাবলিক (নিরাপত্তা ডাটাবেসের RLS দিয়ে) |
+| `NEXT_PUBLIC_ADMIN_EMAIL` | ক্লায়েন্টের অ্যাডমিন Gmail | না |
+| `NEXT_PUBLIC_SITE_URL` | সাইটের আসল ঠিকানা, যেমন `https://shopname.vercel.app` | না |
+| `NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT` | ImageKit Dashboard → Developer options → **URL endpoint** (যেমন `https://ik.imagekit.io/xxxx`) | না, পাবলিক |
+| `NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY` | ImageKit Dashboard → Developer options → API keys → **Public key** | না, পাবলিক |
+| `IMAGEKIT_PRIVATE_KEY` | ImageKit Dashboard → Developer options → API keys → **Private key** | 🔒 **গোপন** — শুধু সার্ভারে থাকে, কখনো শেয়ার করবেন না |
+| `GEMINI_API_KEY` (ঐচ্ছিক) | aistudio.google.com/apikey → Create API key | 🔒 **গোপন** |
+| `GEMINI_MODEL` (ঐচ্ছিক) | সাধারণত লাগে না; ডিফল্ট `gemini-2.5-flash` | না |
+
+মনে রাখুন: `NEXT_PUBLIC_` দিয়ে শুরু হওয়াগুলো ব্রাউজারে যায়, তাই সেগুলোতে
+কখনো গোপন key বসাবেন না। ImageKit-এর env না বসালে ছবি Supabase Storage-এ
+আপলোড হবে (fallback আছে), আর `GEMINI_API_KEY` না বসালে শুধু AI বাটনটা কাজ
+করবে না — বাকি সব চলবে।
+
+---
+
+## ৩. সেটআপের ধাপ (এই ক্রমেই করুন)
+
+### ধাপ ১ — Supabase প্রজেক্ট + ডাটাবেস
+1. ক্লায়েন্টের Supabase অ্যাকাউন্টে নতুন প্রজেক্ট বানান (Region: Singapore ভালো)।
+2. Dashboard → **SQL Editor → New query** → প্রজেক্টের `supabase/schema.sql`
+   ফাইলের **পুরো** লেখাটা পেস্ট করে Run করুন। এতে products / orders /
+   site_settings / profiles / reviews টেবিল, ছবির bucket আর নিরাপত্তার
+   নিয়ম (RLS) তৈরি হয়ে যাবে। ফাইলটা আবার চালালেও ক্ষতি নেই (re-run safe)।
+3. **অ্যাডমিন ইমেইল বদলাতে হলে** schema চালানোর আগেই ফাইলের `is_admin()`
+   ফাংশনের ভেতরের ইমেইলটা ক্লায়েন্টের অ্যাডমিন Gmail করে দিন
+   (নিচে ৫ নম্বর অংশ দেখুন)।
+
+### ধাপ ২ — ImageKit
+1. ক্লায়েন্টের ImageKit অ্যাকাউন্টে লগইন করুন।
+2. Dashboard → **Developer options** থেকে URL endpoint, Public key,
+   Private key নিন (env তালিকা উপরে)।
+3. ফোল্ডার হাতে বানানোর দরকার নেই — অ্যাডমিন থেকে ছবি আপলোড করলেই
+   `jr-sportswear/products/` আর লোগো `jr-sportswear/logo/` ফোল্ডারে যাবে।
+
+### ধাপ ৩ — Google লগইন (OAuth)
+1. Google Cloud Console → নতুন প্রজেক্ট (বা ক্লায়েন্টের প্রজেক্ট) →
+   **APIs & Services → Credentials → Create Credentials → OAuth client ID**
+   → Application type: **Web application**।
+2. **Authorized JavaScript origins**-এ দিন:
+   - `https://<সাইটের-ঠিকানা>` (যেমন `https://shopname.vercel.app`)
+   - `https://<supabase-project-ref>.supabase.co`
+3. **Authorized redirect URIs**-এ দিন:
+   - `https://<supabase-project-ref>.supabase.co/auth/v1/callback`
+4. তৈরি হওয়া **Client ID + Client Secret** নিন (Secret গোপন)।
+5. Supabase Dashboard → **Authentication → Providers → Google** → Enable
+   করে Client ID + Secret বসিয়ে Save করুন।
+6. Supabase → **Authentication → URL Configuration**:
+   - **Site URL:** `https://<সাইটের-ঠিকানা>`
+   - **Redirect URLs:** `https://<সাইটের-ঠিকানা>/**` (আর লোকাল টেস্টের জন্য চাইলে `http://localhost:3000/**`)
+7. **Email provider**-ও Enable রাখুন, **Confirm email** ON রাখুন —
+   তাহলে Google ছাড়াও ইমেইল+পাসওয়ার্ডে লগইন চলবে।
+
+### ধাপ ৪ — Vercel-এ env বসিয়ে ডিপ্লয়
+1. ক্লায়েন্টের Vercel অ্যাকাউন্টে GitHub রিপো থেকে প্রজেক্ট Import করুন
+   (GitHub-এ পুশ দিলেই অটো-ডিপ্লয় হবে)।
+2. উপরের ২ নম্বর অংশের সব env var বসান।
+3. Deploy / Redeploy করুন, সাইট খুলে দেখুন হোমপেজ আসছে কিনা।
+
+### ধাপ ৫ — অ্যাডমিন লগইন + দোকানের তথ্য
+1. সাইটে `/login`-এ গিয়ে **অ্যাডমিন Gmail দিয়ে Google লগইন** করুন
+   (বা ওই ইমেইল দিয়ে সাইন আপ করে ইমেইল কনফার্ম করুন)।
+2. হেডারে নামের ড্রপডাউন থেকে **Admin Panel** → **Settings**-এ গিয়ে
+   দোকানের নাম, লোগো, ফোন, ইমেইল, ঠিকানা, ডেলিভারি চার্জ, announcement,
+   সোশ্যাল লিংক বসিয়ে Save করুন — সাইটে সাথে সাথে বদলে যাবে।
+
+### ধাপ ৬ — প্রোডাক্ট যোগ
+1. অ্যাডমিন → **Bulk Add**: অনেক ছবি একসাথে ড্র্যাগ করে ফেলুন, নাম/টিম/
+   ক্যাটাগরি অটো সাজেস্ট হবে, দাম বসিয়ে **Upload & Publish All**।
+2. একটা একটা করে যোগ করতে **Add Product**, Excel লিস্ট থাকলে **CSV import**।
+3. Gemini key বসানো থাকলে **"AI দিয়ে সাজান"** বাটনে description অটো হবে।
+
+---
+
+## ৪. আপনি (সিয়াম) যা হ্যান্ডওভার করবেন / করবেন না
+
+**দেবেন:**
+- [ ] GitHub রিপোর অ্যাক্সেস (ক্লায়েন্টের GitHub-এ ট্রান্সফার/কপি) অথবা প্রজেক্টের zip
+- [ ] এই `HANDOVER.md` গাইড
+- [ ] অ্যাডমিন লগইনের নির্দেশনা: `/login` → অ্যাডমিন Gmail দিয়ে Google লগইন → Admin Panel; প্রোডাক্ট যোগ Bulk Add থেকে, অর্ডার Orders পেজে, ইউজার ব্লক Users পেজে, রিভিউ অনুমোদন Reviews পেজে
+
+**কখনো দেবেন না:**
+- ❌ আপনার নিজের Supabase / ImageKit / Gemini key
+- ❌ আপনার কোনো অ্যাকাউন্টের পাসওয়ার্ড
+- ❌ আপনার সাইটের env var-এর মান — ক্লায়েন্টের সাইটে ক্লায়েন্টের নিজের মান বসবে
+
+---
+
+## ৫. অ্যাডমিন ইমেইল বদলানো (গুরুত্বপূর্ণ)
+
+অ্যাডমিন ইমেইল **দুই জায়গায়** থাকে, দুটোই একই হতে হবে:
+
+1. Vercel env: `NEXT_PUBLIC_ADMIN_EMAIL=ক্লায়েন্টের-অ্যাডমিন@gmail.com`
+2. `supabase/schema.sql` ফাইলের `is_admin()` ফাংশনের ভেতরে:
+   ```sql
+   select coalesce(lower(auth.jwt() ->> 'email'), '') = 'ক্লায়েন্টের-অ্যাডমিন@gmail.com'
+   ```
+   বদলে Supabase SQL Editor-এ আবার schema-টা Run করুন।
+
+শুধু এক জায়গায় বদলালে অ্যাডমিন প্যানেল খুলবে না অথবা প্রোডাক্ট সেভ হবে না।
+
+---
+
+## ৬. ফ্রি প্ল্যানের লিমিট (ক্লায়েন্টকে জানিয়ে দিন)
+
+| সার্ভিস | ফ্রি লিমিট | মানে |
+|---|---|---|
+| Supabase | 1GB ফাইল স্টোরেজ, মাসে 5GB egress, 500MB ডাটাবেস | ছবি ImageKit-এ গেলে এটা অনেক দিন চলবে। সতর্কতা: ১ সপ্তাহ কোনো ব্যবহার না হলে ফ্রি প্রজেক্ট pause হয়ে যায় — সাইটে নিয়মিত ভিজিটর থাকলে সমস্যা নেই |
+| ImageKit | 3GB স্টোরেজ, মাসে 20GB ব্যান্ডউইথ | ছবি অটো ছোট হয়ে WebP হয় (প্রতি ছবি ~100–300KB), তাই ১০ হাজারের বেশি প্রোডাক্টের ছবি ধরবে |
+| Gemini (ঐচ্ছিক) | ফ্রি কোটা (প্রতিদিন নির্দিষ্ট সংখ্যক রিকোয়েস্ট) | AI বাটন বেশি ব্যবহারে সেদিনের জন্য বন্ধ হতে পারে, পরদিন আবার চলবে |
+| Vercel Hobby | ফ্রি হোস্টিং, মাসে 100GB ব্যান্ডউইথ | ছোট দোকানের জন্য যথেষ্ট |
+
+লিমিট শেষ হলে ক্লায়েন্ট নিজের অ্যাকাউন্ট আপগ্রেড করবেন — আপনার অ্যাকাউন্টে
+কোনো চাপ পড়বে না, এজন্যই সবকিছু ক্লায়েন্টের নিজের অ্যাকাউন্টে রাখা।
