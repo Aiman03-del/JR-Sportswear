@@ -8,6 +8,8 @@ import CartDrawer from "@/components/CartDrawer";
 import { MotionProvider } from "@/components/motion";
 import { site } from "@/lib/site";
 import { Toaster } from "@/components/ui/sonner";
+import { Suspense } from "react";
+import { TopProgressBar } from "@/components/ui/top-progress-bar";
 import { SiteSettingsProvider } from "@/lib/settings";
 
 export const metadata: Metadata = {
@@ -32,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <MotionProvider><AuthProvider><SiteSettingsProvider><ShopProvider>
+          <Suspense fallback={null}><TopProgressBar /></Suspense>
           <Header />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />

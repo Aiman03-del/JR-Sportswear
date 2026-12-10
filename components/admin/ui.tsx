@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
+import { TableSkeleton } from "./table-skeleton";
 
 /** Shared admin UI primitives — one look for every admin page. */
 
@@ -117,19 +118,7 @@ export function ErrorBanner({ message }: { message: string }) {
 
 /** Pulsing placeholder rows while Supabase data loads. */
 export function SkeletonRows({ rows = 4 }: { rows?: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <div className="space-y-3 px-5 py-5" aria-label="Loading" aria-busy="true">
-      {Array.from({ length: rows }).map((_, i) => (
-        <motion.div
-          key={i}
-          className="h-12 rounded-xl bg-sand"
-          animate={reduce ? undefined : { opacity: [0.55, 1, 0.55] }}
-          transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.12 }}
-        />
-      ))}
-    </div>
-  );
+  return <TableSkeleton rows={rows} />;
 }
 
 export function Field({

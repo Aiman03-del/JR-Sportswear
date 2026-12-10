@@ -7,6 +7,7 @@ import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from 
 import { fetchOrdersPage, updateOrderStatus } from "@/lib/api";
 import Pagination from "@/components/admin/Pagination";
 import StatusBadge from "@/components/admin/StatusBadge";
+import { AppSelect } from "@/components/ui/app-select";
 import { Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
 import { toast } from "sonner";
 
@@ -180,16 +181,13 @@ export default function AdminOrdersPage() {
                     </p>
                     <label className="text-xs font-bold text-ink/50">
                       <span className="sr-only">Status for order {o.code}</span>
-                      <select
+                      <AppSelect
                         value={o.status}
-                        onChange={(e) => changeStatus(o, e.target.value as OrderStatus)}
+                        onValueChange={(v) => changeStatus(o, v as OrderStatus)}
                         aria-label={`Status for order ${o.code}`}
-                        className="rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm font-bold text-ink shadow-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
-                      >
-                        {ORDER_STATUSES.map((s) => (
-                          <option key={s} value={s}>{statusLabel(s)}</option>
-                        ))}
-                      </select>
+                        className="w-40 font-bold"
+                        options={ORDER_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))}
+                      />
                     </label>
                   </div>
                 </div>

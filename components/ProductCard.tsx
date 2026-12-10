@@ -13,6 +13,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
   const off = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
   const wished = wishlist.includes(product.id);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
   return (
     <motion.article
       variants={fadeUp}
@@ -31,8 +32,12 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
             src={product.image}
             alt={product.name}
             loading="lazy"
-            className="aspect-square w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+            onLoad={() => setImgLoaded(true)}
+            className={`aspect-square w-full object-cover transition duration-700 ease-out group-hover:scale-[1.06] ${imgLoaded ? "opacity-100" : "opacity-0"}`}
           />
+          {!imgLoaded && (
+            <span aria-hidden className="absolute inset-0 bg-[#eceae4] motion-safe:animate-pulse" />
+          )}
         </Link>
         {off > 0 && (
           <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white shadow">

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Package, Save, Sparkles, Star, X } from "../icons";
 import { aiProductAssist, AiNotConfiguredError } from "@/lib/ai-assist";
-import { CATEGORIES, slugify, taka, type Product } from "@/lib/types";
+import { slugify, taka, type Product } from "@/lib/types";
 import { createProduct, updateProduct, uploadProductImage, type ProductInput } from "@/lib/api";
 import { btnBrand, btnGhost, Card, CardHeader, Field, inputCls } from "@/components/admin/ui";
+import { CategorySelect } from "./category-select";
 import { toast } from "sonner";
 import { formatBytes, optimizeImage } from "@/lib/image";
 
@@ -158,9 +159,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
               <input value={form.team} onChange={(e) => set({ team: e.target.value })} className={inputCls} placeholder="Real Madrid" />
             </Field>
             <Field label="Category" hint="Decides which category page it appears on">
-              <select value={form.category} onChange={(e) => set({ category: e.target.value })} className={inputCls}>
-                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
+              <CategorySelect value={form.category} onValueChange={(v) => set({ category: v })} />
             </Field>
             <Field label="Badge" hint="Optional label on the product card — Hot, New, Best Seller…">
               <input value={form.badge ?? ""} onChange={(e) => set({ badge: e.target.value })} className={inputCls} placeholder="New" />

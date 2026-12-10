@@ -13,6 +13,7 @@ export {
   FiCalendar as CalendarDays,
   FiCheckCircle as CheckCircle2,
   FiChevronDown as ChevronDown,
+  FiChevronUp as ChevronUp,
   FiChevronRight as ChevronRight,
   FiClipboard as ClipboardList,
   FiClock as Clock,

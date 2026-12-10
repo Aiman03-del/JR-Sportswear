@@ -8,6 +8,7 @@ import { createOrder, getMyProfile } from "@/lib/api";
 import { useAuth, userDisplayName } from "@/lib/auth";
 import { toast } from "sonner";
 import { useSiteSettings } from "@/lib/settings";
+import { AppSelect } from "@/components/ui/app-select";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -113,11 +114,17 @@ export default function CheckoutPage() {
                 <input required pattern="[0-9+\- ]{11,15}" className={`${input} mt-1.5`} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="01XXX-XXXXXX" /></label>
               <label className="text-sm font-medium sm:col-span-2">Full Address *
                 <textarea required rows={2} className={`${input} mt-1.5`} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="House, road, area, district" /></label>
-              <label className="text-sm font-medium">Delivery Area
-                <select className={`${input} mt-1.5`} value={form.area} onChange={(e) => set("area", e.target.value)}>
-                  <option value="inside">Inside Dhaka — ৳{settings.deliveryInsideDhaka}</option>
-                  <option value="outside">Outside Dhaka — ৳{settings.deliveryOutsideDhaka}</option>
-                </select></label>
+              <div className="text-sm font-medium">Delivery Area
+                <AppSelect
+                  className="mt-1.5"
+                  aria-label="Delivery area"
+                  value={form.area}
+                  onValueChange={(v) => set("area", v)}
+                  options={[
+                    { value: "inside", label: `Inside Dhaka — ৳${settings.deliveryInsideDhaka}` },
+                    { value: "outside", label: `Outside Dhaka — ৳${settings.deliveryOutsideDhaka}` },
+                  ]}
+                /></div>
               <label className="text-sm font-medium">Order Note (optional)
                 <input className={`${input} mt-1.5`} value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="Any instruction?" /></label>
             </div>

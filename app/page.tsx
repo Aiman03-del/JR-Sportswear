@@ -8,6 +8,7 @@ import {
 import { useShop } from "@/lib/store";
 import { faqs } from "@/lib/data";
 import ProductCard from "@/components/ProductCard";
+import { ProductGridSkeleton } from "@/components/storefront/ProductGridSkeleton";
 import { AnimatePresence, Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
 import { CATEGORIES } from "@/lib/site";
@@ -40,18 +41,7 @@ function Featured() {
         </Reveal>
       </div>
       {productsLoading ? (
-        <div className="grid grid-cols-2 gap-4 py-8 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-label="Loading products">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="animate-pulse overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
-              <div className="aspect-square bg-black/[0.06]" />
-              <div className="space-y-2.5 p-4">
-                <div className="h-3 w-1/3 rounded bg-black/[0.08]" />
-                <div className="h-4 w-5/6 rounded bg-black/[0.08]" />
-                <div className="h-9 rounded-xl bg-black/[0.08]" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <ProductGridSkeleton count={4} />
       ) : list.length === 0 ? (
         <Reveal className="mx-auto my-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-6 py-14 text-center shadow-card">
           <p className="font-display text-xl font-extrabold">No products yet</p>

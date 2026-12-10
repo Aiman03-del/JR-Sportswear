@@ -6,7 +6,6 @@ import {
   AlertCircle, Check, Copy, Download, FileText, ImagePlus, Layers,
   Loader2, Package, Sparkles, Star, Trash2, UploadCloud, X,
 } from "../icons";
-import { CATEGORIES } from "@/lib/types";
 import { createProduct, uploadProductImage } from "@/lib/api";
 import { optimizeImage } from "@/lib/image";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@/lib/bulk";
 import { aiProductAssist, AiNotConfiguredError } from "@/lib/ai-assist";
 import { btnBrand, btnGhost, btnPrimary, Card, CardHeader, inputCls, PageHeader } from "@/components/admin/ui";
+import { CategorySelect } from "./category-select";
 
 // Bulk add: drop many jersey photos (or import a CSV), fix names/prices
 // in editable rows, optionally let AI polish name/description, then
@@ -325,9 +325,13 @@ export default function BulkAdd() {
               <div>
                 <span className={labelCls}>Category</span>
                 <div className="flex gap-2">
-                  <select value={bulk.category} onChange={(e) => setBulk({ ...bulk, category: e.target.value })} className={smallInput}>
-                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
+                  <CategorySelect
+                    value={bulk.category}
+                    onValueChange={(v) => setBulk({ ...bulk, category: v })}
+                    ariaLabel="Bulk category"
+                    size="sm"
+                    className="min-w-0 flex-1"
+                  />
                   <button onClick={() => applyToAll("category")} className={btnGhost}>Apply</button>
                 </div>
               </div>
@@ -422,9 +426,11 @@ export default function BulkAdd() {
                         </label>
                         <label>
                           <span className={labelCls}>Category</span>
-                          <select value={row.category} onChange={(e) => patchRow(row.id, { category: e.target.value })} className={smallInput}>
-                            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                          </select>
+                          <CategorySelect
+                            value={row.category}
+                            onValueChange={(v) => patchRow(row.id, { category: v })}
+                            size="sm"
+                          />
                         </label>
                         <label>
                           <span className={labelCls}>Price (৳) *</span>

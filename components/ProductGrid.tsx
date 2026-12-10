@@ -6,6 +6,8 @@ import { ArrowRight, PackageOpen, Search } from "./icons";
 import { useShop } from "@/lib/store";
 import { CATEGORIES } from "@/lib/site";
 import ProductCard from "./ProductCard";
+import { AppSelect } from "./ui/app-select";
+import { ProductGridSkeleton } from "./storefront/ProductGridSkeleton";
 import { Reveal, motion } from "./motion";
 
 /**
@@ -84,33 +86,23 @@ export default function ProductGrid({
               className="rounded-full border border-black/10 bg-white py-2.5 pl-9 pr-4 text-sm shadow-card outline-none transition focus:border-brand"
             />
           </div>
-          <select
+          <AppSelect
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
+            onValueChange={setSort}
             aria-label="Sort products"
-            className="rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm font-medium shadow-card outline-none transition focus:border-brand"
-          >
-            <option value="featured">Sort: Featured</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="price-high">Price: High to Low</option>
-            <option value="newest">Newest First</option>
-          </select>
+            className="rounded-full shadow-card sm:w-56"
+            options={[
+              { value: "featured", label: "Sort: Featured" },
+              { value: "price-low", label: "Price: Low to High" },
+              { value: "price-high", label: "Price: High to Low" },
+              { value: "newest", label: "Newest First" },
+            ]}
+          />
         </div>
       </div>
 
       {productsLoading ? (
-        <div className="grid grid-cols-2 gap-4 py-8 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-label="Loading products">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="animate-pulse overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
-              <div className="aspect-square bg-black/[0.06]" />
-              <div className="space-y-2.5 p-4">
-                <div className="h-3 w-1/3 rounded bg-black/[0.08]" />
-                <div className="h-4 w-5/6 rounded bg-black/[0.08]" />
-                <div className="h-9 rounded-xl bg-black/[0.08]" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <ProductGridSkeleton count={8} />
       ) : productsError ? (
         <p className="mx-auto my-10 max-w-lg rounded-2xl bg-red-50 px-6 py-8 text-center text-sm font-medium text-accent">
           Products could not be loaded right now. Please refresh the page in a moment.

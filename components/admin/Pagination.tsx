@@ -1,5 +1,6 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "../icons";
+import { AppSelect } from "@/components/ui/app-select";
 
 /** Admin list pagination: total count, page-size selector (10/20/50),
  *  prev/next and numbered pages (with ellipsis). Mobile: prev/next +
@@ -42,16 +43,14 @@ export default function Pagination({
 
       <label className="flex items-center gap-2 text-sm text-ink/55">
         Per page
-        <select
-          value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+        <AppSelect
+          value={String(pageSize)}
+          onValueChange={(v) => onPageSizeChange(Number(v))}
           aria-label={`${label} per page`}
-          className="rounded-lg border border-black/15 bg-white px-2 py-1.5 text-sm font-bold text-ink shadow-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
-        >
-          {[10, 20, 50].map((n) => (
-            <option key={n} value={n}>{n}</option>
-          ))}
-        </select>
+          size="sm"
+          className="w-[76px] font-bold"
+          options={[10, 20, 50].map((n) => ({ value: String(n), label: String(n) }))}
+        />
       </label>
 
       <nav aria-label="Pagination" className="ml-auto flex items-center gap-1.5">

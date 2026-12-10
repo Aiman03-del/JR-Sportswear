@@ -9,9 +9,10 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { CATEGORIES, taka, type Product } from "@/lib/types";
+import { taka, type Product } from "@/lib/types";
 import { deleteProduct, fetchProducts, fetchProductsPage } from "@/lib/api";
 import Pagination from "@/components/admin/Pagination";
+import { CategorySelect } from "@/components/admin/category-select";
 import {
   btnGhost, btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
@@ -153,17 +154,13 @@ function ProductsInner() {
               className={`${inputCls} pl-10`}
             />
           </div>
-          <select
+          <CategorySelect
+            includeAll
             value={category}
-            onChange={(e) => { setCategory(e.target.value); setPage(1); }}
-            aria-label="Filter by category"
-            className={`${inputCls} sm:w-52`}
-          >
-            <option>All</option>
-            {CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+            onValueChange={(v) => { setCategory(v); setPage(1); }}
+            ariaLabel="Filter by category"
+            className="sm:w-52"
+          />
           <p className="shrink-0 text-sm font-semibold text-ink/50" aria-live="polite">
             {loading ? "Loading…" : `${total} products`}
           </p>
