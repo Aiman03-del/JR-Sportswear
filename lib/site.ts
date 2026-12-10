@@ -18,6 +18,8 @@ export const site = {
   email: "hello@jrsportswear.example",
   address: "Bangladesh — delivery all over the country",
   delivery: { insideDhaka: 60, outsideDhaka: 120, days: "2–4 working days" },
+  announcement: "Cash on delivery all over Bangladesh",
+  logoUrl: "",
   social: {
     facebook: "",
     instagram: "",

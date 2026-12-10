@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, PackageSearch, Settings, ShoppingBag } from "lucide-react";
+import { Heart, PackageSearch, Settings, ShoppingBag } from "../../components/icons";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
 import { fetchMyOrders } from "@/lib/api";

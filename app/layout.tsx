@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import { MotionProvider } from "@/components/motion";
 import { site } from "@/lib/site";
+import { Toaster } from "@/components/ui/sonner";
+import { SiteSettingsProvider } from "@/lib/settings";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -29,12 +31,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <MotionProvider><AuthProvider><ShopProvider>
+        <MotionProvider><AuthProvider><SiteSettingsProvider><ShopProvider>
           <Header />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
           <CartDrawer />
-        </ShopProvider></AuthProvider></MotionProvider>
+          <Toaster />
+        </ShopProvider></SiteSettingsProvider></AuthProvider></MotionProvider>
       </body>
     </html>
   );

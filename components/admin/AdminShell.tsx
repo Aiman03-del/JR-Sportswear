@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -6,7 +7,7 @@ import {
   AlertTriangle, ChevronRight, ExternalLink, LayoutDashboard, Loader2, LogOut,
   Mail, Menu, Package, PlusCircle, Search, Settings, ShieldAlert, ShoppingBag,
   Store, X,
-} from "lucide-react";
+} from "../icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "@/components/Logo";
 import { ADMIN_EMAIL, useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
@@ -73,6 +74,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
 
   const logout = async () => {
     await signOut();
+    toast.success("Logged out", { description: "See you soon!" });
     router.push("/");
     router.refresh();
   };

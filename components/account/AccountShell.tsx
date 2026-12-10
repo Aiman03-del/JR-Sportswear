@@ -1,8 +1,9 @@
 "use client";
+import { toast } from "sonner";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LayoutDashboard, LogOut, PackageSearch, Settings, ShieldCheck, ShoppingBag, User } from "lucide-react";
+import { LayoutDashboard, LogOut, PackageSearch, Settings, ShieldCheck, ShoppingBag, User } from "../icons";
 import { useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 
 // Private area: middleware.ts redirects logged-out visitors to /login
@@ -46,6 +47,7 @@ function AccountShell({ children }: { children: ReactNode }) {
 
   const onSignOut = async () => {
     await signOut();
+    toast.success("Logged out", { description: "See you soon!" });
     router.push("/");
     router.refresh();
   };

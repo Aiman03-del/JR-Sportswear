@@ -1,154 +1,220 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import {
-  BadgeCheck, Database, ImageIcon, KeyRound, Mail, MapPin, Phone, ShieldCheck,
-  Store, Truck,
-} from "lucide-react";
-import { ADMIN_EMAIL, useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/supabase";
-import { site } from "@/lib/site";
-import { taka } from "@/lib/types";
-import { Card, CardHeader, PageHeader } from "@/components/admin/ui";
-
-function Row({
-  icon, label, children,
-}: {
-  icon: ReactNode;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3.5 px-5 py-4">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
-        {icon}
-      </span>
-      <div className="min-w-0 text-sm leading-relaxed">
-        <p className="font-bold">{label}</p>
-        <div className="mt-0.5 text-ink/65">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-const code = "rounded bg-sand px-1.5 py-0.5 font-mono text-[12px] font-semibold text-ink/80";
+  FacebookIcon, ImageIcon, InstagramIcon, Loader2, Save, Trash2, Upload, YoutubeIcon,
+} from "../../../components/icons";
+import {
+  defaultSiteSettings, updateSiteSettings, uploadSiteLogo, type SiteSettings,
+} from "@/lib/api";
+import { useSiteSettings } from "@/lib/settings";
+import { formatBytes, optimizeImage } from "@/lib/image";
+import {
+  btnBrand, Card, CardHeader, ErrorBanner, Field, inputCls, PageHeader,
+} from "@/components/admin/ui";
 
 export default function AdminSettingsPage() {
-  const { user } = useAuth();
-  const avatar = userAvatarUrl(user);
-  const name = userDisplayName(user);
+  const { settings, settingsLoading, setSettings } = useSiteSettings();
+  const [form, setForm] = useState<SiteSettings>(defaultSiteSettings);
+  const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!settingsLoading) setForm(settings);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsLoading]);
+
+  const set = (patch: Partial<SiteSettings>) => setForm((f) => ({ ...f, ...patch }));
+
+  const onLogoFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingLogo(true);
+    setError("");
+    try {
+      const optimized = await optimizeImage(file, 512, 0.9);
+      const url = await uploadSiteLogo(optimized.file);
+      set({ logoUrl: url });
+      toast.success("Logo uploaded", {
+        description: `${formatBytes(optimized.originalSize)} → ${formatBytes(optimized.optimizedSize)}. Save settings to publish it.`,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Logo upload failed.";
+      setError(msg);
+      toast.error("Logo upload failed", { description: msg });
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const saved = await updateSiteSettings(form);
+      setForm(saved);
+      setSettings(saved);
+      toast.success("Settings saved", {
+        description: "Your storefront now shows the updated details.",
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not save settings.";
+      setError(msg);
+      toast.error("Could not save settings", { description: msg });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <>
       <PageHeader
         title="Settings"
-        subtitle="Store identity, admin access and connection status. Shop details are edited in one file — lib/site.ts."
+        subtitle="Your store details — name, contact, delivery charges and logo. Changes appear on the storefront as soon as you save."
       />
+      {error && <div className="mt-5"><ErrorBanner message={error} /></div>}
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
-        {/* Store */}
+      <form onSubmit={save} className="mt-6 space-y-6">
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          {/* Store identity */}
+          <Card className="overflow-hidden">
+            <CardHeader title="Store" subtitle="Shown in the header, footer and contact page" />
+            <div className="grid gap-5 px-5 py-5 sm:grid-cols-2">
+              <Field label="Store name">
+                <input required className={inputCls} value={form.storeName}
+                  onChange={(e) => set({ storeName: e.target.value })} placeholder="JR Sportswear" />
+              </Field>
+              <Field label="Tagline">
+                <input className={inputCls} value={form.tagline}
+                  onChange={(e) => set({ tagline: e.target.value })}
+                  placeholder="Premium jerseys, honest prices" />
+              </Field>
+              <Field label="Announcement bar text" className="sm:col-span-2"
+                hint="Scrolling message at the very top of the storefront.">
+                <input className={inputCls} value={form.announcement}
+                  onChange={(e) => set({ announcement: e.target.value })}
+                  placeholder="Cash on delivery all over Bangladesh" />
+              </Field>
+              <Field label="Contact phone (Call / WhatsApp)">
+                <input className={inputCls} value={form.phone} inputMode="tel"
+                  onChange={(e) => set({ phone: e.target.value })} placeholder="+880 1XXX-XXXXXX" />
+              </Field>
+              <Field label="Contact email">
+                <input type="email" className={inputCls} value={form.email}
+                  onChange={(e) => set({ email: e.target.value })} placeholder="hello@example.com" />
+              </Field>
+              <Field label="Address / delivery area" className="sm:col-span-2">
+                <input className={inputCls} value={form.address}
+                  onChange={(e) => set({ address: e.target.value })}
+                  placeholder="Bangladesh — delivery all over the country" />
+              </Field>
+            </div>
+          </Card>
+
+          <div className="space-y-6">
+            {/* Delivery */}
+            <Card className="overflow-hidden">
+              <CardHeader title="Delivery" subtitle="Charges used at checkout" />
+              <div className="grid gap-5 px-5 py-5 sm:grid-cols-2">
+                <Field label="Inside Dhaka charge (৳)">
+                  <input type="number" min={0} required className={inputCls}
+                    value={form.deliveryInsideDhaka}
+                    onChange={(e) => set({ deliveryInsideDhaka: Number(e.target.value) })} />
+                </Field>
+                <Field label="Outside Dhaka charge (৳)">
+                  <input type="number" min={0} required className={inputCls}
+                    value={form.deliveryOutsideDhaka}
+                    onChange={(e) => set({ deliveryOutsideDhaka: Number(e.target.value) })} />
+                </Field>
+                <Field label="Delivery time note" className="sm:col-span-2">
+                  <input className={inputCls} value={form.deliveryDays}
+                    onChange={(e) => set({ deliveryDays: e.target.value })}
+                    placeholder="2–4 working days" />
+                </Field>
+              </div>
+            </Card>
+
+            {/* Social links */}
+            <Card className="overflow-hidden">
+              <CardHeader title="Social Links" subtitle="Shown in the footer — leave blank to hide" />
+              <div className="space-y-5 px-5 py-5">
+                <Field label="Facebook page URL">
+                  <span className="relative block">
+                    <FacebookIcon size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />
+                    <input type="url" className={`${inputCls} pl-10`} value={form.facebookUrl}
+                      onChange={(e) => set({ facebookUrl: e.target.value })}
+                      placeholder="https://facebook.com/yourpage" />
+                  </span>
+                </Field>
+                <Field label="Instagram URL">
+                  <span className="relative block">
+                    <InstagramIcon size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />
+                    <input type="url" className={`${inputCls} pl-10`} value={form.instagramUrl}
+                      onChange={(e) => set({ instagramUrl: e.target.value })}
+                      placeholder="https://instagram.com/yourpage" />
+                  </span>
+                </Field>
+                <Field label="YouTube channel URL">
+                  <span className="relative block">
+                    <YoutubeIcon size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />
+                    <input type="url" className={`${inputCls} pl-10`} value={form.youtubeUrl}
+                      onChange={(e) => set({ youtubeUrl: e.target.value })}
+                      placeholder="https://youtube.com/@yourchannel" />
+                  </span>
+                </Field>
+              </div>
+            </Card>
+          </div>
+        </div>
+
+        {/* Logo */}
         <Card className="overflow-hidden">
-          <CardHeader title="Store" subtitle="Shown across the storefront" />
-          <div className="divide-y divide-black/[0.05]">
-            <Row icon={<Store size={18} aria-hidden />} label={site.name}>
-              {site.tagline}. Edit name, phone, email, address and categories in{" "}
-              <code className={code}>lib/site.ts</code> — one file updates the whole site.
-            </Row>
-            <Row icon={<Phone size={18} aria-hidden />} label="Contact">
-              <span className="block">{site.phone}</span>
-              <span className="flex items-center gap-1.5 break-all">
-                <Mail size={13} aria-hidden /> {site.email}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <MapPin size={13} aria-hidden /> {site.address}
-              </span>
-              <span className="mt-1 block text-xs font-semibold text-amber-700">
-                Replace the placeholder phone/email with the real shop details in lib/site.ts.
-              </span>
-            </Row>
-            <Row icon={<Truck size={18} aria-hidden />} label="Delivery">
-              {taka(site.delivery.insideDhaka)} inside Dhaka · {taka(site.delivery.outsideDhaka)}{" "}
-              outside Dhaka · {site.delivery.days}. Edit in <code className={code}>lib/site.ts</code>.
-            </Row>
-            <Row icon={<ImageIcon size={18} aria-hidden />} label="Logo">
-              Temporary JR text logo in <code className={code}>components/Logo.tsx</code> — swap in
-              the real logo file there plus <code className={code}>app/icon.svg</code> when ready.
-            </Row>
+          <CardHeader title="Logo" subtitle="Replaces the text logo in the header, footer and admin panel" />
+          <div className="flex flex-wrap items-center gap-5 px-5 py-5">
+            <span className="flex h-20 w-40 items-center justify-center rounded-2xl border border-dashed border-black/15 bg-brand px-3">
+              {form.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={form.logoUrl} alt="Store logo preview" className="max-h-16 w-auto object-contain" />
+              ) : (
+                <span className="flex items-center gap-2 text-sm font-semibold text-white/80">
+                  <ImageIcon size={18} aria-hidden /> Text logo
+                </span>
+              )}
+            </span>
+            <div className="min-w-56 flex-1">
+              <div className="flex flex-wrap gap-2.5">
+                <label className={`${btnBrand} cursor-pointer`}>
+                  {uploadingLogo
+                    ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Uploading…</>
+                    : <><Upload size={16} aria-hidden /> Upload logo</>}
+                  <input type="file" accept="image/*" className="sr-only" disabled={uploadingLogo}
+                    onChange={(e) => { onLogoFile(e.target.files?.[0]); e.target.value = ""; }} />
+                </label>
+                {form.logoUrl && (
+                  <button type="button" onClick={() => set({ logoUrl: "" })}
+                    className="inline-flex items-center gap-2 rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm font-semibold text-accent shadow-sm transition hover:border-accent/40">
+                    <Trash2 size={15} aria-hidden /> Remove logo
+                  </button>
+                )}
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-ink/50">
+                PNG with a transparent background looks best. The image is resized and compressed
+                automatically before upload. Remember to save settings after uploading.
+              </p>
+            </div>
           </div>
         </Card>
 
-        <div className="space-y-6">
-          {/* Admin account */}
-          <Card className="overflow-hidden">
-            <CardHeader title="Admin Account" subtitle="Who can open this panel" />
-            <div className="divide-y divide-black/[0.05]">
-              <div className="flex items-center gap-3.5 px-5 py-4">
-                {avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatar} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent font-display font-extrabold text-white">
-                    {(name || "A").charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <div className="min-w-0 text-sm">
-                  <p className="flex items-center gap-1.5 truncate font-bold">
-                    {name}
-                    <BadgeCheck size={15} className="shrink-0 text-brand" aria-hidden />
-                  </p>
-                  <p className="truncate text-ink/55">{user?.email}</p>
-                </div>
-                <span className="ml-auto shrink-0 rounded-full bg-brand-light px-2.5 py-1 text-xs font-bold text-brand">
-                  Signed in
-                </span>
-              </div>
-              <Row icon={<ShieldCheck size={18} aria-hidden />} label="Access control">
-                Only <b>{ADMIN_EMAIL}</b> (Google or email login via Supabase Auth) can open this
-                panel and write products/orders — enforced by middleware, this panel&apos;s guard,
-                and Supabase RLS policies.
-              </Row>
-            </div>
-          </Card>
-
-          {/* Connection */}
-          <Card className="overflow-hidden">
-            <CardHeader title="Connection" subtitle="Database, storage and login" />
-            <div className="divide-y divide-black/[0.05]">
-              <Row icon={<Database size={18} aria-hidden />} label="Supabase">
-                {isSupabaseConfigured ? (
-                  <span className="font-semibold text-brand">
-                    Connected — products, orders and photo uploads use Supabase.
-                  </span>
-                ) : (
-                  <span className="font-semibold text-accent">
-                    Not connected yet — set the env vars below in Vercel and redeploy.
-                  </span>
-                )}
-                <ul className="mt-2 list-disc space-y-1.5 pl-5">
-                  <li><code className={code}>NEXT_PUBLIC_SUPABASE_URL</code> — Supabase project URL</li>
-                  <li><code className={code}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> — Supabase anon/public key</li>
-                  <li>
-                    <code className={code}>NEXT_PUBLIC_ADMIN_EMAIL</code> — admin email (keep in
-                    sync with <code className={code}>is_admin()</code> in the schema)
-                  </li>
-                </ul>
-              </Row>
-              <Row icon={<KeyRound size={18} aria-hidden />} label="Setup checklist">
-                <ul className="list-disc space-y-1.5 pl-5">
-                  <li>
-                    Database + storage + auth policies: run{" "}
-                    <code className={code}>supabase/schema.sql</code> in the Supabase SQL editor
-                    (see README).
-                  </li>
-                  <li>
-                    Google login: enable the Google provider in Supabase Auth and add the redirect
-                    URLs (see README).
-                  </li>
-                </ul>
-              </Row>
-            </div>
-          </Card>
+        <div className="sticky bottom-4 flex justify-end">
+          <button type="submit" disabled={saving || settingsLoading}
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-bold text-white shadow-lift transition hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 disabled:opacity-60">
+            {saving
+              ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Saving…</>
+              : <><Save size={16} aria-hidden /> Save Settings</>}
+          </button>
         </div>
-      </div>
+      </form>
     </>
   );
 }

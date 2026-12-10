@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PackageSearch, ShoppingBag } from "lucide-react";
+import { PackageSearch, ShoppingBag } from "../components/icons";
 
 export const metadata: Metadata = {
   title: "Page Not Found | JR Sportswear",

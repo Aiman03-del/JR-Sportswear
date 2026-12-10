@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PackageSearch } from "lucide-react";
+import { PackageSearch } from "../../../components/icons";
 import { useAuth } from "@/lib/auth";
 import { fetchMyOrders } from "@/lib/api";
 import { statusLabel, taka, type Order } from "@/lib/types";

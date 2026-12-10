@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, PackageOpen, Search } from "lucide-react";
+import { ArrowRight, PackageOpen, Search } from "./icons";
 import { useShop } from "@/lib/store";
 import { CATEGORIES } from "@/lib/site";
 import ProductCard from "./ProductCard";

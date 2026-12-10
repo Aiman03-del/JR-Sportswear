@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "../../../../../components/icons";
 import { fetchProducts } from "@/lib/api";
 import type { Product } from "@/lib/types";
 import ProductForm from "@/components/admin/ProductForm";

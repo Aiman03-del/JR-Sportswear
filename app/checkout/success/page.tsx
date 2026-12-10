@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, PackageSearch } from "lucide-react";
+import { CheckCircle2, PackageSearch } from "../../../components/icons";
 import { taka, type Order } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 

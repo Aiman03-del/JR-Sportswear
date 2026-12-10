@@ -156,12 +156,13 @@ client code — never put the service_role key or DB password in the app.
 
 | What | File |
 |---|---|
-| Logo (temporary JR text logo — swap in the real logo here) | `components/Logo.tsx` (put the real file in `public/logo.png`) + favicon `app/icon.svg` |
-| Brand, phone, email, address, categories + slugs, delivery charges | `lib/site.ts` (one file — header/footer/pages/metadata read it) |
+| Logo | Upload in `/admin/settings` (saved to Supabase, used in header/footer/admin). Favicon: `app/icon.svg` |
+| Store name, tagline, phone, email, address, delivery charges, announcement, social links, logo | `/admin/settings` (saved in Supabase `site_settings` table; defaults in `lib/site.ts`) |
+| Categories + slugs | `lib/site.ts` CATEGORIES |
 | Brand colours | `tailwind.config.ts` (`brand`, `accent`, `sand`) |
 | Products / orders / photos | Supabase via `/admin` (or Table Editor) — not in code |
 | Hero + category photos | `public/images/hero.jpg`, `public/images/*.jpg` |
-| Delivery charge / payment text | `app/checkout/page.tsx`, header top bar |
+| Delivery charges | `/admin/settings` (checkout + cart read them) |
 | Admin email | `NEXT_PUBLIC_ADMIN_EMAIL` env + `is_admin()` in `supabase/schema.sql` (change both) |
 | Login pages / auth logic | `app/login`, `app/signup`, `app/forgot-password`, `app/account/*`, `lib/auth.tsx`, `components/AuthForm.tsx` |
 | Add a category | Add it in `lib/site.ts` CATEGORIES (name + custom slug) and in `lib/types.ts` CATEGORIES (admin dropdown) — route `/category/<slug>` appears automatically |
@@ -172,7 +173,16 @@ client code — never put the service_role key or DB password in the app.
 
 ## Tech Stack
 
-Next.js 14 · React 18 · TypeScript · Tailwind CSS 3 · Framer Motion · Lucide icons · Supabase (Postgres + Storage + Auth)
+Next.js 14 · React 18 · TypeScript · Tailwind CSS 3 · Framer Motion ·
+React Icons (Feather UI + Font Awesome 6 brand icons, via `components/icons.ts`) ·
+Sonner toasts + shadcn-style Dialog/AlertDialog/Button (`components/ui/`) ·
+Supabase (Postgres + Storage + Auth)
+
+Product photos are resized to max 1200px and converted to WebP (quality
+0.82) in the browser before upload (`lib/image.ts`), so each photo is
+~100–300KB — the free 1GB Supabase Storage bucket holds thousands of
+jersey photos. If storage ever runs out, move photos to Cloudinary or
+Cloudflare R2 and paste their URLs in the product form instead.
 
 ## Deployment
 

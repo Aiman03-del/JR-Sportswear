@@ -2,7 +2,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ExternalLink, Package, Pencil, Plus, Search, SearchX, Star, Trash2 } from "lucide-react";
+import { ExternalLink, Loader2, Package, Pencil, Plus, Search, SearchX, Star, Trash2 } from "../../../components/icons";
+import { toast } from "sonner";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { CATEGORIES, taka, type Product } from "@/lib/types";
 import { deleteProduct, fetchProducts } from "@/lib/api";
 import {
@@ -24,6 +29,8 @@ function ProductsInner() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [category, setCategory] = useState("All");
+  const [toDelete, setToDelete] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Topbar search lands here as /admin/products?q=…
   useEffect(() => {
@@ -45,13 +52,20 @@ function ProductsInner() {
 
   useEffect(() => { load(); }, [load]);
 
-  const remove = async (p: Product) => {
-    if (!confirm(`Delete "${p.name}"?`)) return;
+  const remove = async () => {
+    if (!toDelete || deleting) return;
+    setDeleting(true);
     try {
-      await deleteProduct(p.id);
+      await deleteProduct(toDelete.id);
+      toast.success("Product deleted", { description: toDelete.name });
+      setToDelete(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete the product.");
+      const msg = e instanceof Error ? e.message : "Could not delete the product.";
+      setError(msg);
+      toast.error("Delete failed", { description: msg });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -86,7 +100,7 @@ function ProductsInner() {
         <Pencil size={15} aria-hidden /> {labelled && "Edit"}
       </Link>
       <button
-        onClick={() => remove(p)}
+        onClick={() => setToDelete(p)}
         aria-label={`Delete ${p.name}`}
         title="Delete"
         className={`${labelled ? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25" : iconBtn} bg-red-50 text-accent hover:bg-accent hover:text-white`}
@@ -234,6 +248,26 @@ function ProductsInner() {
           </>
         )}
       </Card>
+
+      <AlertDialog open={toDelete !== null} onOpenChange={(open) => { if (!open && !deleting) setToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {toDelete ? <>“{toDelete.name}” will be permanently removed from the shop. This cannot be undone.</> : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => { e.preventDefault(); remove(); }}
+            >
+              {deleting ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Deleting…</> : "Delete product"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

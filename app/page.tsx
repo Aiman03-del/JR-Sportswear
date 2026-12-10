@@ -4,13 +4,14 @@ import Link from "next/link";
 import {
   ArrowRight, BadgeCheck, Banknote, CheckCircle2, ChevronDown, ClipboardList,
   PackageCheck, PhoneCall, RotateCcw, ShieldCheck, Truck,
-} from "lucide-react";
+} from "../components/icons";
 import { useShop } from "@/lib/store";
 import { faqs } from "@/lib/data";
 import ProductCard from "@/components/ProductCard";
 import { AnimatePresence, Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
 import { CATEGORIES } from "@/lib/site";
+import { toast } from "sonner";
 
 function SectionHead({ eyebrow, title, note }: { eyebrow: string; title: string; note?: string }) {
   return (
@@ -281,7 +282,7 @@ export default function Home() {
               </motion.p>
             ) : (
               <form className="mx-auto mt-7 flex max-w-md overflow-hidden rounded-xl bg-white p-1.5 shadow-lift"
-                onSubmit={(e) => { e.preventDefault(); setSubscribed(true); }}>
+                onSubmit={(e) => { e.preventDefault(); setSubscribed(true); toast.success("Subscribed!", { description: "New drop alerts will land in your inbox." }); }}>
                 <input required type="email" placeholder="Your email address"
                   className="w-full px-3.5 text-sm text-ink outline-none" />
                 <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}

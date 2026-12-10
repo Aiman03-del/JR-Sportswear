@@ -1,15 +1,18 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
-import { Eye, Heart, ShoppingCart } from "lucide-react";
+import { Eye, Heart, ShoppingCart } from "./icons";
 import type { Product } from "@/lib/types";
 import { taka } from "@/lib/types";
 import { useShop } from "@/lib/store";
 import { motion, fadeUp } from "./motion";
+import QuickViewDialog from "./QuickViewDialog";
 
 export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { addToCart, wishlist, toggleWishlist } = useShop();
   const off = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
   const wished = wishlist.includes(product.id);
+  const [quickOpen, setQuickOpen] = useState(false);
   return (
     <motion.article
       variants={fadeUp}
@@ -49,12 +52,14 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
         >
           <Heart size={17} className={wished ? "fill-accent text-accent" : "text-ink/55"} />
         </motion.button>
-        <Link
-          href={`/product/${product.slug}`}
-          className="absolute bottom-3 right-3 hidden translate-y-2 items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-xs font-semibold text-white opacity-0 backdrop-blur transition-all duration-300 hover:bg-ink group-hover:translate-y-0 group-hover:opacity-100 md:flex"
+        <button
+          type="button"
+          onClick={() => setQuickOpen(true)}
+          aria-label={`Quick view ${product.name}`}
+          className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition-all duration-300 hover:bg-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
         >
           <Eye size={14} /> Quick view
-        </Link>
+        </button>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">{product.category}</span>
@@ -81,6 +86,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
           <ShoppingCart size={16} /> Add to Cart
         </motion.button>
       </div>
+      <QuickViewDialog product={product} open={quickOpen} onOpenChange={setQuickOpen} />
     </motion.article>
   );
 }

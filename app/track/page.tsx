@@ -1,9 +1,10 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PackageSearch } from "lucide-react";
+import { PackageSearch } from "../../components/icons";
 import { taka, statusLabel, type Order } from "@/lib/types";
 import { trackOrder } from "@/lib/api";
+import { toast } from "sonner";
 
 const STEPS = ["pending", "confirmed", "shipped", "delivered"] as const;
 
@@ -22,10 +23,15 @@ function Tracker() {
     setLoading(true);
     setError("");
     try {
-      setOrder(await trackOrder(code, phone));
+      const found = await trackOrder(code, phone);
+      setOrder(found);
       setSearched(true);
+      if (found) toast.success("Order found", { description: `${found.code} · ${statusLabel(found.status)}` });
+      else toast.error("Order not found", { description: "Check the order code and mobile number, then try again." });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not look up the order. Please try again.");
+      const msg = err instanceof Error ? err.message : "Could not look up the order. Please try again.";
+      setError(msg);
+      toast.error("Tracking failed", { description: msg });
     } finally {
       setLoading(false);
     }

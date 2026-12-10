@@ -1,13 +1,19 @@
 "use client";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, Truck } from "../../components/icons";
 import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
-import { site } from "@/lib/site";
+import { useSiteSettings } from "@/lib/settings";
 import { AnimatePresence, motion, EASE } from "@/components/motion";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function CartPage() {
-  const { cart, products, updateQty, removeFromCart, cartTotal, ready } = useShop();
+  const { cart, products, updateQty, removeFromCart, clearCart, cartTotal, ready } = useShop();
+  const { settings } = useSiteSettings();
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:py-14">
@@ -73,16 +79,35 @@ export default function CartPage() {
                 );
               })}
             </AnimatePresence>
-            <Link href="/shop" className="mt-2 inline-block text-sm font-semibold text-brand hover:underline">
-              ← Continue shopping
-            </Link>
+            <div className="mt-2 flex items-center justify-between">
+              <Link href="/shop" className="text-sm font-semibold text-brand hover:underline">
+                ← Continue shopping
+              </Link>
+              <AlertDialog>
+                <AlertDialogTrigger className="text-sm font-semibold text-accent hover:underline">
+                  Clear cart
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Clear your cart?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      All jerseys will be removed from your cart. This cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Keep my cart</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => clearCart()}>Clear cart</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </div>
 
           <aside className="h-fit rounded-2xl border border-black/[0.06] bg-white p-6 shadow-card">
             <h2 className="font-bold">Order Summary</h2>
             <p className="mt-3 flex items-center gap-2 text-xs font-medium text-ink/60">
               <Truck size={15} className="text-brand" />
-              Delivery {taka(site.delivery.insideDhaka)} inside Dhaka · {taka(site.delivery.outsideDhaka)} outside · Cash on delivery
+              Delivery {taka(settings.deliveryInsideDhaka)} inside Dhaka · {taka(settings.deliveryOutsideDhaka)} outside · {settings.deliveryDays} · Cash on delivery
             </p>
             <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">
               <p className="flex justify-between"><span>Subtotal</span><span className="font-semibold">{taka(cartTotal)}</span></p>

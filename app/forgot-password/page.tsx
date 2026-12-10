@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Mail } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Mail } from "../../components/icons";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
 import Logo from "@/components/Logo";
+import { toast } from "sonner";
 
 export default function ForgotPasswordPage() {
   const { configured, resetPassword } = useAuth();
@@ -20,8 +21,11 @@ export default function ForgotPasswordPage() {
     try {
       await resetPassword(email);
       setSent(true);
+      toast.success("Reset email sent", { description: "Check your inbox for the password reset link." });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the reset email.");
+      const msg = err instanceof Error ? err.message : "Could not send the reset email.";
+      setError(msg);
+      toast.error("Could not send reset email", { description: msg });
     } finally {
       setBusy(false);
     }

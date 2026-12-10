@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import type { CartItem, Product } from "./types";
 import { fetchProducts } from "./api";
 import { isSupabaseConfigured } from "./supabase";
+import { toast } from "sonner";
 
 // Products come from Supabase (lib/api.ts). Cart + wishlist are the
 // visitor's own selections, so they stay in localStorage (jr-* keys).
@@ -17,7 +18,7 @@ interface Shop {
   addToCart: (productId: string, size: string, qty?: number) => void;
   updateQty: (productId: string, size: string, qty: number) => void;
   removeFromCart: (productId: string, size: string) => void;
-  clearCart: () => void;
+  clearCart: (silent?: boolean) => void;
   cartCount: number;
   cartTotal: number;
   wishlist: string[];
@@ -109,20 +110,41 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         if (i >= 0) next[i] = { ...next[i], qty: next[i].qty + qty };
         else next.push({ productId, size, qty });
         persist("jr-cart", next, setCart);
+        const p = products.find((x) => x.id === productId);
+        toast.success("Added to cart", {
+          description: p ? `${p.name} · Size ${size}` : `Size ${size}`,
+        });
         setCartOpen(true);
       },
       updateQty: (productId, size, qty) => {
         const next = cart.map((c) => (c.productId === productId && c.size === size ? { ...c, qty: Math.max(1, qty) } : c));
         persist("jr-cart", next, setCart);
+        toast.success("Cart updated", {
+          id: `qty-${productId}-${size}`,
+          description: `Quantity set to ${Math.max(1, qty)}`,
+          duration: 1800,
+        });
       },
-      removeFromCart: (productId, size) =>
-        persist("jr-cart", cart.filter((c) => !(c.productId === productId && c.size === size)), setCart),
-      clearCart: () => persist("jr-cart", [], setCart),
+      removeFromCart: (productId, size) => {
+        persist("jr-cart", cart.filter((c) => !(c.productId === productId && c.size === size)), setCart);
+        const p = products.find((x) => x.id === productId);
+        toast.success("Removed from cart", { description: p ? `${p.name} · Size ${size}` : undefined });
+      },
+      clearCart: (silent) => {
+        persist("jr-cart", [], setCart);
+        if (!silent) toast.success("Cart cleared");
+      },
       cartCount: cart.reduce((s, c) => s + c.qty, 0),
       cartTotal: cart.reduce((s, c) => s + priceOf(c.productId) * c.qty, 0),
       wishlist,
-      toggleWishlist: (id) =>
-        persist("jr-wishlist", wishlist.includes(id) ? wishlist.filter((w) => w !== id) : [...wishlist, id], setWishlist),
+      toggleWishlist: (id) => {
+        const wished = wishlist.includes(id);
+        persist("jr-wishlist", wished ? wishlist.filter((w) => w !== id) : [...wishlist, id], setWishlist);
+        const p = products.find((x) => x.id === id);
+        toast.success(wished ? "Removed from wishlist" : "Saved to wishlist", {
+          description: p?.name,
+        });
+      },
       cartOpen, setCartOpen, ready,
     };
   }, [products, productsLoading, productsError, refreshProducts, cart, wishlist, cartOpen, ready]);

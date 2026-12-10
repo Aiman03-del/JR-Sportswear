@@ -6,6 +6,8 @@ import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
 import { createOrder } from "@/lib/api";
 import { useAuth, userDisplayName } from "@/lib/auth";
+import { toast } from "sonner";
+import { useSiteSettings } from "@/lib/settings";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -24,7 +26,8 @@ export default function CheckoutPage() {
   }, [user]);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
-  const delivery = form.area === "inside" ? 60 : 120;
+  const { settings } = useSiteSettings();
+  const delivery = form.area === "inside" ? settings.deliveryInsideDhaka : settings.deliveryOutsideDhaka;
   const total = cartTotal + delivery;
 
   const set = (k: string, v: string) => setForm({ ...form, [k]: v });
@@ -53,10 +56,13 @@ export default function CheckoutPage() {
       try {
         sessionStorage.setItem("jr-last-order", JSON.stringify(order));
       } catch {}
-      clearCart();
+      clearCart(true);
+      toast.success("Order placed successfully", { description: `Order code ${order.code} — keep it for tracking.` });
       router.push(`/checkout/success?code=${encodeURIComponent(order.code)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not place the order. Please try again.");
+      const msg = err instanceof Error ? err.message : "Could not place the order. Please try again.";
+      setError(msg);
+      toast.error("Order could not be placed", { description: msg });
     } finally {
       setPlacing(false);
     }
@@ -93,8 +99,8 @@ export default function CheckoutPage() {
                 <textarea required rows={2} className={`${input} mt-1.5`} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="House, road, area, district" /></label>
               <label className="text-sm font-medium">Delivery Area
                 <select className={`${input} mt-1.5`} value={form.area} onChange={(e) => set("area", e.target.value)}>
-                  <option value="inside">Inside Dhaka — ৳60</option>
-                  <option value="outside">Outside Dhaka — ৳120</option>
+                  <option value="inside">Inside Dhaka — ৳{settings.deliveryInsideDhaka}</option>
+                  <option value="outside">Outside Dhaka — ৳{settings.deliveryOutsideDhaka}</option>
                 </select></label>
               <label className="text-sm font-medium">Order Note (optional)
                 <input className={`${input} mt-1.5`} value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="Any instruction?" /></label>

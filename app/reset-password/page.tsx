@@ -2,8 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "../../components/icons";
 import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
 
 export default function ResetPasswordPage() {
   const { user, loading, updatePassword } = useAuth();
@@ -25,9 +26,12 @@ export default function ResetPasswordPage() {
     try {
       await updatePassword(password);
       setDone(true);
+      toast.success("Password updated");
       setTimeout(() => router.push("/account"), 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update the password.");
+      const msg = err instanceof Error ? err.message : "Could not update the password.";
+      setError(msg);
+      toast.error("Password update failed", { description: msg });
     } finally {
       setBusy(false);
     }

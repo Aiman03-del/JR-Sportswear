@@ -178,3 +178,39 @@ create policy "product images admin update" on storage.objects
 create policy "product images admin delete" on storage.objects
   for delete to authenticated
   using (bucket_id = 'product-images' and public.is_admin());
+
+-- ------------------------------------------------------------ site settings
+-- Single-row store settings edited from /admin/settings (store name,
+-- contact, delivery charges, announcement, social links, logo).
+-- Public read (storefront shows them); write ONLY admin.
+create table if not exists public.site_settings (
+  id                    integer primary key default 1 check (id = 1),
+  store_name            text not null default 'JR Sportswear',
+  tagline               text not null default 'Premium jerseys, honest prices',
+  phone                 text not null default '',
+  email                 text not null default '',
+  address               text not null default '',
+  delivery_inside_dhaka integer not null default 60 check (delivery_inside_dhaka >= 0),
+  delivery_outside_dhaka integer not null default 120 check (delivery_outside_dhaka >= 0),
+  delivery_days         text not null default '2–4 working days',
+  announcement          text not null default 'Cash on delivery all over Bangladesh',
+  facebook_url          text not null default '',
+  instagram_url         text not null default '',
+  youtube_url           text not null default '',
+  logo_url              text not null default '',
+  updated_at            timestamptz not null default now()
+);
+
+insert into public.site_settings (id) values (1) on conflict (id) do nothing;
+
+alter table public.site_settings enable row level security;
+
+drop policy if exists "site settings public read"  on public.site_settings;
+drop policy if exists "site settings admin insert" on public.site_settings;
+drop policy if exists "site settings admin update" on public.site_settings;
+create policy "site settings public read" on public.site_settings
+  for select using (true);
+create policy "site settings admin insert" on public.site_settings
+  for insert to authenticated with check (public.is_admin());
+create policy "site settings admin update" on public.site_settings
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());

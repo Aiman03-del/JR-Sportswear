@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays, ChevronDown, Mail, MapPin, Phone, Search, SearchX, ShoppingBag, User, Wallet,
-} from "lucide-react";
+} from "../../../components/icons";
 import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from "@/lib/types";
 import { fetchOrders, updateOrderStatus } from "@/lib/api";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
+import { toast } from "sonner";
 
 type Filter = "all" | OrderStatus;
 
@@ -36,8 +37,11 @@ export default function AdminOrdersPage() {
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
     try {
       await updateOrderStatus(order.id, status);
+      toast.success("Order status updated", { description: `${order.code} is now ${statusLabel(status)}.` });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update the order status.");
+      const msg = e instanceof Error ? e.message : "Could not update the order status.";
+      setError(msg);
+      toast.error("Status update failed", { description: msg });
       load();
     }
   };

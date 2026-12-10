@@ -2,10 +2,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Mail } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Mail } from "./icons";
 import { motion } from "framer-motion";
 import { safeNextPath, useAuth } from "@/lib/auth";
 import Logo from "./Logo";
+import { toast } from "sonner";
 
 export function GoogleIcon({ size = 19 }: { size?: number }) {
   return (
@@ -41,7 +42,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+      const msg = e instanceof Error ? e.message : "Something went wrong. Please try again.";
+      setError(msg);
+      toast.error(isLogin ? "Login failed" : "Sign up failed", { description: msg });
     } finally {
       setBusy(null);
     }
@@ -54,17 +57,20 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     run("email", async () => {
       if (isLogin) {
         await signInWithEmail(email, password);
+        toast.success("Welcome back!", { description: "You are now logged in." });
         router.push(next);
         router.refresh();
       } else {
         const hasSession = await signUpWithEmail(name, email, password, next);
         if (hasSession) {
+          toast.success("Account created", { description: "Welcome to JR Sportswear!" });
           router.push(next);
           router.refresh();
         } else {
           setNotice(
             "Account created. We sent a confirmation email — open it, confirm your email, then log in."
           );
+          toast.success("Account created", { description: "Check your email to confirm your account." });
         }
       }
     });

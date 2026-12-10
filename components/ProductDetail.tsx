@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Banknote, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
+import { Banknote, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Truck } from "./icons";
 import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";

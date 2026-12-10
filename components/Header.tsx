@@ -1,24 +1,30 @@
 "use client";
+import { toast } from "sonner";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, PackageSearch, Search, ShoppingCart, User, X } from "lucide-react";
+import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, PackageSearch, Search, ShoppingCart, User, X } from "./icons";
 import { useShop } from "@/lib/store";
 import { useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import Logo from "./Logo";
 
-import { NAV, site } from "@/lib/site";
+import { NAV } from "@/lib/site";
+import { useSiteSettings } from "@/lib/settings";
 
-const TICKER = [
-  "Cash on delivery all over Bangladesh",
-  `Delivery ৳${site.delivery.insideDhaka} inside Dhaka · ৳${site.delivery.outsideDhaka} outside`,
-  "Player-version premium quality",
-  "7-day easy size exchange",
-  "Pay with bKash or cash",
-];
+function useTicker() {
+  const { settings } = useSiteSettings();
+  return [
+    settings.announcement,
+    `Delivery ৳${settings.deliveryInsideDhaka} inside Dhaka · ৳${settings.deliveryOutsideDhaka} outside`,
+    "Player-version premium quality",
+    "7-day easy size exchange",
+    "Pay with bKash or cash",
+  ].filter(Boolean);
+}
 
 export default function Header() {
+  const TICKER = useTicker();
   const { cartCount, wishlist, setCartOpen } = useShop();
   const { user, loading: authLoading, isAdmin, signOut } = useAuth();
   const [open, setOpen] = useState(false);
@@ -46,6 +52,7 @@ export default function Header() {
     setAccountOpen(false);
     setOpen(false);
     await signOut();
+    toast.success("Logged out", { description: "See you soon!" });
     router.push("/");
     router.refresh();
   };

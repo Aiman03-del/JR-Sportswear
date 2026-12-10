@@ -1,5 +1,6 @@
 import { getSupabase, SUPABASE_NOT_CONFIGURED } from "./supabase";
 import { slugify, type Order, type OrderStatus, type Product } from "./types";
+import { site } from "./site";
 
 // ---------------------------------------------------------------------------
 // All product/order data lives in Supabase. Nothing is seeded in code:
@@ -149,17 +150,118 @@ export async function deleteProduct(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Upload a product photo to the public `product-images` bucket; returns its public URL. */
-export async function uploadProductImage(file: File): Promise<string> {
+/** Upload an image to the public `product-images` bucket; returns its public URL. */
+export async function uploadImage(file: File, prefix = "product"): Promise<string> {
   const sb = requireSupabase();
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const path = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await sb.storage.from("product-images").upload(path, file, {
     cacheControl: "31536000",
     contentType: file.type || undefined,
   });
   if (error) throw new Error(error.message);
   return sb.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+}
+
+export const uploadProductImage = (file: File) => uploadImage(file, "product");
+export const uploadSiteLogo = (file: File) => uploadImage(file, "logo");
+
+// ------------------------------------------------------------- site settings
+export interface SiteSettings {
+  storeName: string;
+  tagline: string;
+  phone: string;
+  email: string;
+  address: string;
+  deliveryInsideDhaka: number;
+  deliveryOutsideDhaka: number;
+  deliveryDays: string;
+  announcement: string;
+  facebookUrl: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  logoUrl: string;
+}
+
+/** Fallback used until Supabase settings load (or if the table is missing). */
+export const defaultSiteSettings: SiteSettings = {
+  storeName: site.name,
+  tagline: site.tagline,
+  phone: site.phone,
+  email: site.email,
+  address: site.address,
+  deliveryInsideDhaka: site.delivery.insideDhaka,
+  deliveryOutsideDhaka: site.delivery.outsideDhaka,
+  deliveryDays: site.delivery.days,
+  announcement: site.announcement,
+  facebookUrl: site.social.facebook,
+  instagramUrl: site.social.instagram,
+  youtubeUrl: site.social.youtube,
+  logoUrl: site.logoUrl,
+};
+
+interface SiteSettingsRow {
+  store_name: string; tagline: string; phone: string; email: string; address: string;
+  delivery_inside_dhaka: number; delivery_outside_dhaka: number; delivery_days: string;
+  announcement: string; facebook_url: string; instagram_url: string; youtube_url: string;
+  logo_url: string;
+}
+
+const toSiteSettings = (r: Partial<SiteSettingsRow>): SiteSettings => ({
+  storeName: r.store_name || defaultSiteSettings.storeName,
+  tagline: r.tagline || defaultSiteSettings.tagline,
+  phone: r.phone || defaultSiteSettings.phone,
+  email: r.email || defaultSiteSettings.email,
+  address: r.address || defaultSiteSettings.address,
+  deliveryInsideDhaka: r.delivery_inside_dhaka ?? defaultSiteSettings.deliveryInsideDhaka,
+  deliveryOutsideDhaka: r.delivery_outside_dhaka ?? defaultSiteSettings.deliveryOutsideDhaka,
+  deliveryDays: r.delivery_days || defaultSiteSettings.deliveryDays,
+  announcement: r.announcement || defaultSiteSettings.announcement,
+  facebookUrl: r.facebook_url || "",
+  instagramUrl: r.instagram_url || "",
+  youtubeUrl: r.youtube_url || "",
+  logoUrl: r.logo_url || "",
+});
+
+/** Store settings from Supabase; silently falls back to defaults. */
+export async function getSiteSettings(): Promise<SiteSettings> {
+  const sb = getSupabase();
+  if (!sb) return defaultSiteSettings;
+  try {
+    const { data, error } = await sb.from("site_settings").select("*").eq("id", 1).maybeSingle();
+    if (error || !data) return defaultSiteSettings;
+    return toSiteSettings(data as SiteSettingsRow);
+  } catch {
+    return defaultSiteSettings;
+  }
+}
+
+/** Save store settings (admin only — enforced by RLS). */
+export async function updateSiteSettings(s: SiteSettings): Promise<SiteSettings> {
+  const sb = requireSupabase();
+  const { data, error } = await sb
+    .from("site_settings")
+    .upsert({
+      id: 1,
+      store_name: s.storeName.trim(),
+      tagline: s.tagline.trim(),
+      phone: s.phone.trim(),
+      email: s.email.trim(),
+      address: s.address.trim(),
+      delivery_inside_dhaka: Math.max(0, Math.round(s.deliveryInsideDhaka)),
+      delivery_outside_dhaka: Math.max(0, Math.round(s.deliveryOutsideDhaka)),
+      delivery_days: s.deliveryDays.trim(),
+      announcement: s.announcement.trim(),
+      facebook_url: s.facebookUrl.trim(),
+      instagram_url: s.instagramUrl.trim(),
+      youtube_url: s.youtubeUrl.trim(),
+      logo_url: s.logoUrl.trim(),
+      updated_at: new Date().toISOString(),
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return toSiteSettings(data as SiteSettingsRow);
 }
 
 export interface NewOrder {

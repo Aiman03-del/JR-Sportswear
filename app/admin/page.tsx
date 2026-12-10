@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, Clock, Package, Plus, Settings, ShoppingBag, Store, TrendingUp,
-} from "lucide-react";
+} from "../../components/icons";
 import { taka, type Order, type Product } from "@/lib/types";
 import { fetchOrders, fetchProducts } from "@/lib/api";
 import StatusBadge from "@/components/admin/StatusBadge";

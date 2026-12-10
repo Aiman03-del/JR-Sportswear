@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "../../../components/icons";
 import { useAuth, userDisplayName } from "@/lib/auth";
+import { toast } from "sonner";
 
 export default function AccountSettingsPage() {
   const { user, updateProfile } = useAuth();
@@ -26,8 +27,11 @@ export default function AccountSettingsPage() {
     try {
       await updateProfile(name, phone);
       setSaved(true);
+      toast.success("Profile saved");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your profile.");
+      const msg = err instanceof Error ? err.message : "Could not save your profile.";
+      setError(msg);
+      toast.error("Could not save profile", { description: msg });
     } finally {
       setBusy(false);
     }

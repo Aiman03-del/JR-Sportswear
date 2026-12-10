@@ -2,10 +2,12 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2, Package, Save, Star, X } from "lucide-react";
+import { ImagePlus, Loader2, Package, Save, Star, X } from "../icons";
 import { CATEGORIES, slugify, taka, type Product } from "@/lib/types";
 import { createProduct, updateProduct, uploadProductImage, type ProductInput } from "@/lib/api";
 import { btnBrand, btnGhost, Card, CardHeader, Field, inputCls } from "@/components/admin/ui";
+import { toast } from "sonner";
+import { formatBytes, optimizeImage } from "@/lib/image";
 
 interface FormState extends ProductInput {
   sizesText: string;
@@ -48,6 +50,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
   );
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [photoInfo, setPhotoInfo] = useState("");
   const [formError, setFormError] = useState("");
 
   const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
@@ -57,10 +60,18 @@ export default function ProductForm({ existing }: { existing?: Product }) {
     setUploading(true);
     setFormError("");
     try {
-      const url = await uploadProductImage(file);
+      // Resize to max 1200px + WebP in the browser first, so storage
+      // stays small (~100-300KB per jersey photo).
+      const optimized = await optimizeImage(file, 1200, 0.82);
+      const url = await uploadProductImage(optimized.file);
       set({ image: url });
+      const info = `${formatBytes(optimized.originalSize)} → ${formatBytes(optimized.optimizedSize)}${optimized.width ? ` · ${optimized.width}×${optimized.height} WebP` : ""}`;
+      setPhotoInfo(info);
+      toast.success("Photo uploaded", { description: `Optimized ${info}` });
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Photo upload failed.");
+      const msg = e instanceof Error ? e.message : "Photo upload failed.";
+      setFormError(msg);
+      toast.error("Photo upload failed", { description: msg });
     } finally {
       setUploading(false);
     }
@@ -77,10 +88,13 @@ export default function ProductForm({ existing }: { existing?: Product }) {
     try {
       if (existing) await updateProduct(existing.id, data);
       else await createProduct(data);
+      toast.success(existing ? "Product updated" : "Product added", { description: data.name });
       router.push("/admin/products");
       router.refresh();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not save the product.");
+      const msg = err instanceof Error ? err.message : "Could not save the product.";
+      setFormError(msg);
+      toast.error("Could not save product", { description: msg });
       setSaving(false);
     }
   };
@@ -211,7 +225,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
                 className={`mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-black/25 bg-white px-4 py-3.5 text-sm font-bold transition hover:border-brand hover:text-brand focus-within:ring-4 focus-within:ring-brand/20 ${uploading ? "pointer-events-none opacity-60" : ""}`}
               >
                 {uploading ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <ImagePlus size={18} aria-hidden />}
-                {uploading ? "Uploading to Supabase…" : form.image ? "Replace photo" : "Upload photo to Supabase"}
+                {uploading ? "Optimizing & uploading…" : form.image ? "Replace photo" : "Upload photo"}
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhotoFile(e.target.files?.[0])} />
               </label>
               <input
@@ -222,7 +236,9 @@ export default function ProductForm({ existing }: { existing?: Product }) {
                 aria-label="Product image URL"
               />
               <p className="mt-2 text-xs leading-relaxed text-ink/50">
-                Uploaded photos are stored in the Supabase <b>product-images</b> bucket.
+                Photos are resized (max 1200px) and compressed to WebP automatically
+                before upload, so each one stays around 100–300KB.
+                {photoInfo && <span className="mt-1 block font-semibold text-brand">Last upload: {photoInfo}</span>}
               </p>
             </div>
           </Card>

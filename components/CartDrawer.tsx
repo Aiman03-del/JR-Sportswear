@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2, Truck, X } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, Truck, X } from "./icons";
 import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
 import { AnimatePresence, motion, EASE } from "./motion";
