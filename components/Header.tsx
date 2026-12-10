@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Menu, PackageSearch, Search, ShoppingCart, X } from "lucide-react";
+import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, PackageSearch, Search, ShoppingCart, User, X } from "lucide-react";
 import { useShop } from "@/lib/store";
+import { useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import Logo from "./Logo";
 
 const NAV = [
@@ -26,11 +27,15 @@ const TICKER = [
 
 export default function Header() {
   const { cartCount, wishlist, setCartOpen } = useShop();
+  const { user, loading: authLoading, isAdmin, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [q, setQ] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => { setAccountOpen(false); }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -40,6 +45,17 @@ export default function Header() {
   }, []);
 
   if (pathname.startsWith("/admin")) return null;
+
+  const avatar = userAvatarUrl(user);
+  const displayName = userDisplayName(user);
+
+  const onSignOut = async () => {
+    setAccountOpen(false);
+    setOpen(false);
+    await signOut();
+    router.push("/");
+    router.refresh();
+  };
 
   const search = (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +105,54 @@ export default function Header() {
                 <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold">{wishlist.length}</span>
               )}
             </Link>
+            {!authLoading && !user && (
+              <Link href="/login" className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-bold text-brand shadow transition hover:bg-brand-light">
+                <User size={16} /> Login
+              </Link>
+            )}
+            {!authLoading && user && (
+              <div className="relative">
+                <button onClick={() => setAccountOpen(!accountOpen)} aria-haspopup="menu" aria-expanded={accountOpen}
+                  className="flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2.5 text-sm font-semibold transition hover:bg-white/10">
+                  {avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatar} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-black text-brand">
+                      {displayName.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="hidden max-w-[110px] truncate xl:inline">{displayName}</span>
+                  <ChevronDown size={15} className={`transition-transform ${accountOpen ? "rotate-180" : ""}`} />
+                </button>
+                <AnimatePresence>
+                  {accountOpen && (
+                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
+                      transition={{ duration: 0.18 }}
+                      className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl bg-white py-2 text-ink shadow-lift">
+                      <p className="border-b border-black/5 px-4 pb-2.5 pt-1">
+                        <span className="block truncate text-sm font-bold">{displayName}</span>
+                        <span className="block truncate text-xs text-ink/55">{user.email}</span>
+                      </p>
+                      <Link href="/account" onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition hover:bg-brand-light">
+                        <PackageSearch size={16} /> My Orders / Account
+                      </Link>
+                      {isAdmin && (
+                        <Link href="/admin" onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-red-50">
+                          <LayoutDashboard size={16} /> Admin Panel
+                        </Link>
+                      )}
+                      <button onClick={onSignOut}
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium transition hover:bg-red-50 hover:text-accent">
+                        <LogOut size={16} /> Logout
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={() => setCartOpen(true)}
@@ -123,9 +187,11 @@ export default function Header() {
                 {n.label}
               </Link>
             ))}
-            <Link href="/admin" className="ml-auto px-3 py-2.5 text-sm font-medium text-white/55 transition hover:text-white">
-              Admin
-            </Link>
+            {isAdmin && (
+              <Link href="/admin" className="ml-auto px-3 py-2.5 text-sm font-bold text-red-300 transition hover:text-white">
+                Admin Panel
+              </Link>
+            )}
           </div>
         </nav>
       </div>
@@ -150,9 +216,33 @@ export default function Header() {
                   {n.label}
                 </Link>
               ))}
-              <Link href="/admin" onClick={() => setOpen(false)} className="block py-3 text-sm font-semibold text-ink/55">
-                Admin Panel
-              </Link>
+              {!authLoading && !user && (
+                <div className="flex gap-2.5 py-3.5">
+                  <Link href="/login" onClick={() => setOpen(false)} className="flex-1 rounded-lg bg-brand py-2.5 text-center text-sm font-bold text-white">Login</Link>
+                  <Link href="/signup" onClick={() => setOpen(false)} className="flex-1 rounded-lg border border-black/20 py-2.5 text-center text-sm font-bold">Create Account</Link>
+                </div>
+              )}
+              {!authLoading && user && (
+                <div className="border-t border-black/5 py-2">
+                  <p className="flex items-center gap-2.5 py-2 text-sm">
+                    {avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatar} alt="" className="h-8 w-8 rounded-full object-cover" referrerPolicy="no-referrer" />
+                    ) : (
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-black text-white">{displayName.slice(0, 1).toUpperCase()}</span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate font-bold">{displayName}</span>
+                      <span className="block truncate text-xs text-ink/55">{user.email}</span>
+                    </span>
+                  </p>
+                  <Link href="/account" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Orders / Account</Link>
+                  {isAdmin && (
+                    <Link href="/admin" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-bold text-accent">Admin Panel</Link>
+                  )}
+                  <button onClick={onSignOut} className="block py-2.5 text-left text-sm font-semibold text-accent">Logout</button>
+                </div>
+              )}
             </div>
           </motion.div>
         )}

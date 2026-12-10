@@ -1,0 +1,180 @@
+"use client";
+import {
+  createContext, useCallback, useContext, useEffect, useMemo, useState,
+  type ReactNode,
+} from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { getSupabase, isSupabaseConfigured, SUPABASE_NOT_CONFIGURED } from "./supabase";
+
+// ---------------------------------------------------------------------------
+// Authentic Supabase Auth: Google OAuth + email/password.
+// The admin is one named account (Siam): only this email may open /admin,
+// and supabase/schema.sql enforces the same email in RLS policies.
+// Change both together if the admin email ever changes.
+// ---------------------------------------------------------------------------
+export const ADMIN_EMAIL = (
+  process.env.NEXT_PUBLIC_ADMIN_EMAIL || "ausiaam83@gmail.com"
+).trim().toLowerCase();
+
+export const isAdminUser = (user: User | null | undefined): boolean =>
+  Boolean(user?.email && user.email.trim().toLowerCase() === ADMIN_EMAIL);
+
+export const userDisplayName = (user: User | null | undefined): string => {
+  if (!user) return "";
+  const meta = user.user_metadata ?? {};
+  return (
+    (meta.full_name as string) ||
+    (meta.name as string) ||
+    user.email?.split("@")[0] ||
+    "Account"
+  );
+};
+
+export const userAvatarUrl = (user: User | null | undefined): string | null => {
+  if (!user) return null;
+  const meta = user.user_metadata ?? {};
+  return (meta.avatar_url as string) || (meta.picture as string) || null;
+};
+
+/** Only allow same-site redirect targets (no open redirects). */
+export const safeNextPath = (next: string | null | undefined, fallback = "/account"): string =>
+  next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+
+const callbackUrl = (next: string) =>
+  `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`;
+
+interface Auth {
+  user: User | null;
+  session: Session | null;
+  loading: boolean;
+  configured: boolean;
+  isAdmin: boolean;
+  signInWithGoogle: (next?: string) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  /** Returns true when a session was created immediately (email confirmation off). */
+  signUpWithEmail: (name: string, email: string, password: string, next?: string) => Promise<boolean>;
+  resetPassword: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const Ctx = createContext<Auth | null>(null);
+
+function requireSupabase() {
+  const sb = getSupabase();
+  if (!sb) throw new Error(SUPABASE_NOT_CONFIGURED);
+  return sb;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb) {
+      setLoading(false);
+      return;
+    }
+    let mounted = true;
+    sb.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(data.session);
+      setUser(data.session?.user ?? null);
+      setLoading(false);
+    });
+    const { data: listener } = sb.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+      setLoading(false);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const signInWithGoogle = useCallback(async (next = "/account") => {
+    const sb = requireSupabase();
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: callbackUrl(next) },
+    });
+    if (error) throw new Error(error.message);
+    // Browser redirects to Google, then back to /auth/callback.
+  }, []);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    const sb = requireSupabase();
+    const { error } = await sb.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (error) throw new Error(error.message);
+  }, []);
+
+  const signUpWithEmail = useCallback(
+    async (name: string, email: string, password: string, next = "/account") => {
+      const sb = requireSupabase();
+      const { data, error } = await sb.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: {
+          data: { full_name: name.trim() },
+          emailRedirectTo: callbackUrl(next),
+        },
+      });
+      if (error) throw new Error(error.message);
+      return Boolean(data.session);
+    },
+    []
+  );
+
+  const resetPassword = useCallback(async (email: string) => {
+    const sb = requireSupabase();
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: callbackUrl("/reset-password"),
+    });
+    if (error) throw new Error(error.message);
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    const sb = requireSupabase();
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const sb = getSupabase();
+    if (sb) await sb.auth.signOut();
+    setUser(null);
+    setSession(null);
+    try { localStorage.removeItem("jr-admin"); } catch {}
+  }, []);
+
+  const value = useMemo<Auth>(
+    () => ({
+      user,
+      session,
+      loading,
+      configured: isSupabaseConfigured,
+      isAdmin: isAdminUser(user),
+      signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      resetPassword,
+      updatePassword,
+      signOut,
+    }),
+    [user, session, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, updatePassword, signOut]
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAuth(): Auth {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  return ctx;
+}

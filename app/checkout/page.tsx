@@ -1,14 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, PackageSearch } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
 import { createOrder } from "@/lib/api";
+import { useAuth, userDisplayName } from "@/lib/auth";
 
 export default function CheckoutPage() {
   const { cart, products, cartTotal, clearCart } = useShop();
-  const [form, setForm] = useState({ name: "", phone: "", address: "", area: "inside", payment: "Cash on Delivery" as Order["payment"], note: "" });
+  const { user } = useAuth();
+  const [form, setForm] = useState({ name: "", email: "", phone: "", address: "", area: "inside", payment: "Cash on Delivery" as Order["payment"], note: "" });
+
+  // Prefill from the logged-in account (guest checkout still works).
+  useEffect(() => {
+    if (!user) return;
+    setForm((f) => ({
+      ...f,
+      name: f.name || userDisplayName(user),
+      email: f.email || user.email || "",
+    }));
+  }, [user]);
   const [placed, setPlaced] = useState<Order | null>(null);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
@@ -23,6 +35,8 @@ export default function CheckoutPage() {
     setError("");
     try {
       const order = await createOrder({
+        userId: user?.id ?? null,
+        email: form.email || user?.email || null,
         customer: form.name,
         phone: form.phone,
         address: form.note ? `${form.address} (Note: ${form.note})` : form.address,
@@ -54,9 +68,10 @@ export default function CheckoutPage() {
         for <span className="font-bold">{taka(placed.total)}</span> ({placed.payment}).
         We will call {placed.phone} to confirm before dispatch.
       </p>
-      <div className="mt-8 flex justify-center gap-3">
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link href={`/track?id=${placed.code}`} className="flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-white"><PackageSearch size={18} /> Track Order</Link>
         <Link href="/#shop" className="rounded-lg border border-black/20 bg-white px-5 py-3 font-semibold">Continue Shopping</Link>
+        {user && <Link href="/account" className="rounded-lg border border-black/20 bg-white px-5 py-3 font-semibold">My Orders</Link>}
       </div>
     </div>
   );
@@ -76,9 +91,16 @@ export default function CheckoutPage() {
         <div className="space-y-6">
           <section className="rounded-2xl border border-black/[0.06] bg-white shadow-card p-6">
             <h2 className="font-bold">Delivery Information</h2>
+            {user ? (
+              <p className="mt-2 text-sm text-ink/60">Ordering as <b>{user.email}</b> — this order will appear in <Link href="/account" className="font-semibold text-brand hover:underline">My Orders</Link>.</p>
+            ) : (
+              <p className="mt-2 text-sm text-ink/60">Guest checkout is fine. <Link href="/login?next=/checkout" className="font-semibold text-brand hover:underline">Log in</Link> to save this order to your account.</p>
+            )}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium">Full Name *
                 <input required className={`${input} mt-1.5`} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /></label>
+              <label className="text-sm font-medium">Email {user ? "" : "(optional)"}
+                <input type="email" className={`${input} mt-1.5`} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" /></label>
               <label className="text-sm font-medium">Mobile Number *
                 <input required pattern="[0-9+\- ]{11,15}" className={`${input} mt-1.5`} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="01XXX-XXXXXX" /></label>
               <label className="text-sm font-medium sm:col-span-2">Full Address *

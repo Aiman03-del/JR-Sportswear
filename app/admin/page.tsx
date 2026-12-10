@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle, ImagePlus, LayoutDashboard, LogOut, Package, Pencil, Plus,
-  Settings, ShoppingBag, Store, Trash2, TrendingUp, Users, X,
+  AlertTriangle, ImagePlus, LayoutDashboard, LogOut, Mail, Package, Pencil, Plus,
+  Settings, ShieldAlert, ShoppingBag, Store, Trash2, TrendingUp, Users, X,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -16,11 +16,13 @@ import {
 } from "@/lib/api";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import Logo from "@/components/Logo";
+import { ADMIN_EMAIL, useAuth } from "@/lib/auth";
+import { GoogleIcon } from "@/components/AuthForm";
+import { useRouter } from "next/navigation";
 
-// Temporary admin gate until Supabase Auth is wired up (see README).
-// Credentials are NOT shown on the login page anymore.
-const ADMIN_EMAIL = "admin@demo.com";
-const ADMIN_PASSWORD = "admin123";
+// Authentic Supabase Auth gate: only the admin account (ADMIN_EMAIL,
+// default ausiaam83@gmail.com) may use this panel. RLS in
+// supabase/schema.sql enforces the same email on every write.
 
 type Tab = "dashboard" | "products" | "orders" | "settings";
 
@@ -36,10 +38,10 @@ const blankForm: ProductForm = {
 };
 
 export default function AdminPage() {
-  const [authed, setAuthed] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const { user, loading: authLoading, isAdmin, signInWithGoogle, signOut } = useAuth();
+  const router = useRouter();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [tab, setTab] = useState<Tab>("dashboard");
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -64,20 +66,32 @@ export default function AdminPage() {
     }
   }, []);
 
-  useEffect(() => { setAuthed(localStorage.getItem("jr-admin") === "1"); }, []);
-  useEffect(() => { if (authed) loadData(); }, [authed, loadData]);
+  useEffect(() => { if (isAdmin) loadData(); }, [isAdmin, loadData]);
 
-  const login = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email.trim().toLowerCase() === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-      localStorage.setItem("jr-admin", "1");
-      setAuthed(true);
-      setError("");
-    } else setError("Wrong email or password.");
+  const logout = async () => {
+    await signOut();
+    router.push("/");
+    router.refresh();
   };
-  const logout = () => { localStorage.removeItem("jr-admin"); setAuthed(false); };
 
-  if (!authed) return (
+  const onGoogle = async () => {
+    setGoogleBusy(true);
+    setAuthError("");
+    try {
+      await signInWithGoogle("/admin");
+    } catch (e) {
+      setAuthError(e instanceof Error ? e.message : "Google login could not start.");
+      setGoogleBusy(false);
+    }
+  };
+
+  if (authLoading) return (
+    <div className="flex min-h-screen items-center justify-center bg-brand-dark px-4">
+      <p className="font-semibold text-white/80">Checking your login…</p>
+    </div>
+  );
+
+  if (!user || !isAdmin) return (
     <div className="flex min-h-screen items-center justify-center bg-brand-dark px-4 py-12">
       <motion.div initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         className="grid w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-[1fr_1.1fr]">
@@ -91,17 +105,45 @@ export default function AdminPage() {
         </div>
         <div className="p-8">
           <div className="flex justify-center"><Logo dark href={null} /></div>
-          <h1 className="mt-3 text-center text-sm font-semibold uppercase tracking-wider text-ink/50">Admin Panel Login</h1>
-          <form onSubmit={login} className="mt-6 space-y-4">
-            <label className="block text-sm font-medium">Email
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Admin email"
-                className="mt-1.5 w-full rounded-lg border border-black/15 px-3.5 py-2.5 outline-none focus:border-brand" /></label>
-            <label className="block text-sm font-medium">Password
-              <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"
-                className="mt-1.5 w-full rounded-lg border border-black/15 px-3.5 py-2.5 outline-none focus:border-brand" /></label>
-            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-accent">{error}</p>}
-            <button className="w-full rounded-lg bg-brand py-3 font-bold text-white transition hover:bg-brand-dark">Login to Dashboard</button>
-          </form>
+          <h1 className="mt-3 text-center text-sm font-semibold uppercase tracking-wider text-ink/50">Admin Panel</h1>
+          {!user ? (
+            <>
+              <p className="mt-4 text-center text-sm leading-relaxed text-ink/65">
+                Log in with the admin account (<b>{ADMIN_EMAIL}</b>) using Google or email to manage the store.
+              </p>
+              {authError && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{authError}</p>}
+              <button onClick={onGoogle} disabled={googleBusy}
+                className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-black/15 bg-white py-3 font-bold shadow-sm transition hover:border-black/30 hover:shadow disabled:opacity-60">
+                <GoogleIcon /> {googleBusy ? "Opening Google…" : "Continue with Google"}
+              </button>
+              <Link href="/login?next=/admin"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark">
+                <Mail size={17} /> Log in with Email
+              </Link>
+              <p className="mt-4 text-center text-sm text-ink/60">
+                No account yet?{" "}
+                <Link href="/signup?next=/admin" className="font-bold text-brand hover:underline">Create one</Link>
+                {" "}with the admin email.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-5 flex gap-2.5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-accent">
+                <ShieldAlert size={19} className="shrink-0" />
+                <span>
+                  <b>{user.email}</b> is not authorized for the admin panel.
+                  Only <b>{ADMIN_EMAIL}</b> can manage this store.
+                </span>
+              </p>
+              <button onClick={logout}
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark">
+                <LogOut size={17} /> Sign out and use the admin account
+              </button>
+              <Link href="/account" className="mt-4 block text-center text-sm font-semibold text-brand hover:underline">
+                Go to My Account
+              </Link>
+            </>
+          )}
           <Link href="/" className="mt-5 block text-center text-sm text-ink/50 hover:text-brand">← Back to store</Link>
         </div>
       </motion.div>
@@ -209,6 +251,7 @@ export default function AdminPage() {
           <div>
             <Logo href={null} />
             <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wider text-white/50">Admin Panel</span>
+            <span className="mt-0.5 block max-w-[190px] truncate text-xs text-white/60">{user?.email}</span>
           </div>
           <button onClick={logout} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold lg:hidden"><LogOut size={15} /> Logout</button>
         </div>
@@ -349,6 +392,8 @@ export default function AdminPage() {
             <h1 className="font-display text-2xl font-extrabold tracking-tight">Settings</h1>
             <div className="mt-6 max-w-2xl space-y-4 rounded-xl border border-black/10 bg-white p-6 text-sm leading-relaxed">
               <p><b>Shop:</b> JR Sportswear</p>
+              <p><b>Admin account:</b> {ADMIN_EMAIL} — Google or email login via Supabase Auth. Only this email can open this panel and write products/orders (RLS-enforced).</p>
+              <p><b>Signed in as:</b> {user?.email}</p>
               <p>
                 <b>Supabase:</b>{" "}
                 {isSupabaseConfigured
@@ -358,7 +403,8 @@ export default function AdminPage() {
               <ul className="list-disc space-y-1.5 pl-5 text-ink/70">
                 <li><code>NEXT_PUBLIC_SUPABASE_URL</code> — Supabase project URL</li>
                 <li><code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> — Supabase anon/public key</li>
-                <li>Database + storage setup: run <code>supabase/schema.sql</code> in the Supabase SQL editor (see README).</li>
+                <li>Database + storage + auth policies: run <code>supabase/schema.sql</code> in the Supabase SQL editor (see README).</li>
+                <li>Google login: enable the Google provider in Supabase Auth and add the redirect URLs (see README).</li>
                 <li>Delivery charge: ৳60 inside Dhaka, ৳120 outside (set in <code>app/checkout/page.tsx</code>).</li>
                 <li>Logo: temporary JR text logo in <code>components/Logo.tsx</code> — swap in the real logo file there + <code>app/icon.svg</code>.</li>
               </ul>

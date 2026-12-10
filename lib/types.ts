@@ -48,6 +48,9 @@ export interface OrderItem {
 export interface Order {
   id: string;
   code: string;
+  /** Supabase Auth user id when ordered while logged in (null for guest orders) */
+  userId?: string | null;
+  email?: string | null;
   customer: string;
   phone: string;
   address: string;

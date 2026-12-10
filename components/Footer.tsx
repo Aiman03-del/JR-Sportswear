@@ -34,7 +34,9 @@ export default function Footer() {
             <li><Link href="/track" className="hover:text-white">Order Tracking</Link></li>
             <li><Link href="/?wishlist=1#shop" className="hover:text-white">My Wishlist</Link></li>
             <li><Link href="/checkout" className="hover:text-white">Checkout</Link></li>
-            <li><Link href="/admin" className="hover:text-white">Admin Panel</Link></li>
+            <li><Link href="/login" className="hover:text-white">Login</Link></li>
+            <li><Link href="/signup" className="hover:text-white">Create Account</Link></li>
+            <li><Link href="/account" className="hover:text-white">My Account</Link></li>
           </ul>
         </div>
       </div>

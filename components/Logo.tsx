@@ -33,7 +33,7 @@ export default function Logo({
       <LogoMark className={markClassName} />
       <span className="leading-tight">
         <span
-          className={`block font-display text-lg font-extrabold tracking-tight ${
+          className={`block whitespace-nowrap font-display text-base font-extrabold tracking-tight sm:text-lg ${
             dark ? "text-ink" : "text-white"
           }`}
         >

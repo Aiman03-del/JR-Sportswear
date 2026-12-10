@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ShopProvider } from "@/lib/store";
+import { AuthProvider } from "@/lib/auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -15,12 +16,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <MotionProvider><ShopProvider>
+        <MotionProvider><AuthProvider><ShopProvider>
           <Header />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
           <CartDrawer />
-        </ShopProvider></MotionProvider>
+        </ShopProvider></AuthProvider></MotionProvider>
       </body>
     </html>
   );

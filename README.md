@@ -1,6 +1,6 @@
 # JR Sportswear — Jersey Store
 
-A jersey e-commerce store built with **Next.js (App Router) + React + TypeScript + Tailwind CSS + Framer Motion**, with **Supabase** as the backend for products, orders and product-photo uploads.
+A jersey e-commerce store built with **Next.js (App Router) + React + TypeScript + Tailwind CSS + Framer Motion**, with **Supabase** as the backend for products, orders, product-photo uploads and **authentic user login (Google + email/password via Supabase Auth)**.
 
 There is **no demo/seed data** in the code: the shop starts empty and fills up as products are added from the admin panel (or directly in Supabase). Cart and wishlist are the visitor's own selections and stay in the browser.
 
@@ -20,25 +20,69 @@ The site also builds and runs with no env vars set — it just shows an empty ca
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the Supabase dashboard open **SQL Editor → New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and run it. This creates:
    - `products` table (name, slug, team, category, price/old_price in BDT, badge, description, image_url, sizes, stock, featured)
-   - `orders` table (order_code like `JR-123456`, customer, phone, address, area, items JSON, subtotal/delivery/total, payment method, status)
+   - `orders` table (order_code like `JR-123456`, customer, phone, address, area, items JSON, subtotal/delivery/total, payment method, status, plus `user_id`/`customer_email` for logged-in customers)
    - public Storage bucket **`product-images`** for admin photo uploads
-   - Row Level Security policies (see the security note below)
+   - Row Level Security policies + `track_order()` RPC for guest tracking (see Auth & Security below)
 3. In **Project Settings → API**, copy the **Project URL** and **anon public key**.
 4. Set them as environment variables:
    - Local: `.env.local` (see `.env.example`)
    - Vercel: Project → Settings → Environment Variables →
-     `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then redeploy.
-5. Open `/admin`, log in, and add products. Photo uploads go to the `product-images` bucket and the public URL is saved on the product. You can also paste any image URL instead.
+     `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+     `NEXT_PUBLIC_ADMIN_EMAIL=ausiaam83@gmail.com`, then redeploy.
+5. Set up login providers (next section), then open `/admin`, log in as the
+   admin, and add products. Photo uploads go to the `product-images` bucket
+   and the public URL is saved on the product. You can also paste any image
+   URL instead.
 
 You can also add/edit products directly in Supabase (**Table Editor → products**); the storefront reads from the same table.
 
-## Admin Panel
+## Login (Google + Email) & Admin
 
-- URL: `/admin`
-- Temporary login gate (not shown on the login page): `admin@demo.com` / `admin123` — change it in `app/admin/page.tsx` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), and replace with Supabase Auth before real launch.
-- Dashboard: real revenue / orders / products / customers from Supabase (zero when empty)
-- Products: add / edit / delete, photo upload to Supabase Storage or image URL, sizes, stock, featured flag
-- Orders: list from Supabase, status change (Pending → Confirmed → Shipped → Delivered / Cancelled) — customers see it on Track Order
+Authentic **Supabase Auth** — no demo login anywhere.
+
+- **Customers:** `/login` and `/signup` offer **Continue with Google** and
+  **email + password** (with email confirmation and forgot-password reset).
+  `/account` shows their profile (Google name/photo) and **My Orders**.
+  Header shows Login when logged out, and name/avatar + account menu when
+  logged in. **Guest checkout still works** — login is never forced to buy;
+  logged-in orders are attached to the account (`orders.user_id`) and show
+  in My Orders. To force login before checkout later, gate
+  `app/checkout/page.tsx` on `useAuth().user` (one condition + redirect).
+- **Admin:** the one admin account is **`ausiaam83@gmail.com`**
+  (`NEXT_PUBLIC_ADMIN_EMAIL`). Log in at `/login` (or directly from
+  `/admin`) with Google using that Gmail, or sign up with that email +
+  password and confirm the email. Only that account can open `/admin`;
+  any other logged-in user sees "not authorized". RLS enforces the same
+  email in the database, so it is not just a UI gate.
+- Dashboard: real revenue / orders / products / customers from Supabase
+  (zero when empty). Products: add / edit / delete + photo upload.
+  Orders: list + status change — customers see it on Track Order / My Orders.
+
+### Google OAuth setup (one time, dashboards)
+
+1. **Google Cloud Console** → APIs & Services → Credentials → **Create
+   OAuth client ID** (type: Web application). If asked, configure the OAuth
+   consent screen first (External, app name "JR Sportswear", support email).
+   - Authorized JavaScript origins: `https://jr-sportswear.vercel.app`
+     (add `http://localhost:3000` for local dev)
+   - Authorized redirect URI (exactly this, with your project ref):
+     `https://<project-ref>.supabase.co/auth/v1/callback`
+   - Copy the **Client ID** and **Client Secret**.
+2. **Supabase Dashboard** → Authentication → Providers → **Google** →
+   Enable, paste Client ID + Client Secret, Save.
+3. **Supabase Dashboard** → Authentication → URL Configuration:
+   - Site URL: `https://jr-sportswear.vercel.app`
+   - Redirect URLs (add each):
+     - `https://jr-sportswear.vercel.app/auth/callback`
+     - `https://jr-sportswear.vercel.app/**` (covers next-page redirects)
+     - `http://localhost:3000/auth/callback` (local dev)
+4. **Email auth:** Authentication → Providers → **Email** stays enabled;
+   keep **Confirm email ON** so signups verify their address (the app shows
+   a "check your inbox" message and handles the confirmation link).
+   Optionally customize the confirmation/reset email templates under
+   Authentication → Email Templates.
+5. Test: log in with Google as `ausiaam83@gmail.com` → header shows your
+   name/photo and **Admin Panel**; open `/admin` and add a product.
 
 ## Storefront
 
@@ -46,12 +90,24 @@ You can also add/edit products directly in Supabase (**Table Editor → products
 - Products fetched from Supabase with loading skeleton + clean empty state ("No products yet — new jerseys coming soon")
 - Category filter + search + sort, discount badges, BDT (৳) prices
 - Product page by slug: size selector, quantity, wishlist, related products
-- Checkout saves a real order to Supabase (COD / bKash, ৳60 inside Dhaka / ৳120 outside) and shows the `JR-` order code
-- Track Order: look up by order code + mobile number
+- Checkout saves a real order to Supabase (COD / bKash, ৳60 inside Dhaka / ৳120 outside) and shows the `JR-` order code; guest or logged-in
+- Track Order: look up by order code + mobile number (secure `track_order` RPC)
+- Login / signup / account: Google + email auth, My Orders, forgot-password reset
 
-## Security Note (important)
+## Auth & Security
 
-This is starter-level security: the admin panel uses a simple in-app login gate, so the schema's RLS policies allow the anon key to write products and update orders. **Before taking real orders from the public**, switch the admin to Supabase Auth and tighten the write policies in `supabase/schema.sql` to authenticated admin users only. The anon key itself is safe to expose in the browser — RLS policies are what protect the data.
+- **RLS is the real protection** (the anon key is safe in the browser):
+  products are public-read and **admin-write only**; orders can be inserted
+  by guests/customers (never under someone else's `user_id`), read only by
+  their owner or the admin, and updated only by the admin; product-photo
+  uploads are admin-only. Admin = `is_admin()` in `supabase/schema.sql`
+  (email `ausiaam83@gmail.com`, keep in sync with `NEXT_PUBLIC_ADMIN_EMAIL`).
+- **Guest tracking tradeoff:** RLS cannot filter by values a visitor types,
+  so direct anon select on `orders` is revoked. Instead the
+  `track_order(order_code, phone)` security-definer RPC returns limited
+  fields for one order only when both match exactly.
+- Email confirmation stays ON; password reset goes through
+  `/auth/callback` → `/reset-password`.
 
 ## Customize Korben Jekhane (where to edit)
 
@@ -63,14 +119,15 @@ This is starter-level security: the admin panel uses a simple in-app login gate,
 | Products / orders / photos | Supabase via `/admin` (or Table Editor) — not in code |
 | Hero + category photos | `public/images/hero.jpg`, `public/images/*.jpg` |
 | Delivery charge / payment text | `app/checkout/page.tsx`, header top bar |
-| Admin login | `app/admin/page.tsx` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) |
+| Admin email | `NEXT_PUBLIC_ADMIN_EMAIL` env + `is_admin()` in `supabase/schema.sql` (change both) |
+| Login pages / auth logic | `app/login`, `app/signup`, `app/account`, `lib/auth.tsx`, `components/AuthForm.tsx` |
 | FAQ text | `lib/data.ts` |
 | Supabase tables/policies | `supabase/schema.sql` |
 
 ## Tech Stack
 
-Next.js 14 · React 18 · TypeScript · Tailwind CSS 3 · Framer Motion · Lucide icons · Supabase (Postgres + Storage)
+Next.js 14 · React 18 · TypeScript · Tailwind CSS 3 · Framer Motion · Lucide icons · Supabase (Postgres + Storage + Auth)
 
 ## Deployment
 
-Code lives in GitHub repo **Aiman03-del/JR-Sportswear**. Vercel is connected to that repo, so **pushing to GitHub auto-deploys the live site** — do not deploy to Vercel directly. Remember to set the two Supabase env vars in Vercel first.
+Code lives in GitHub repo **Aiman03-del/JR-Sportswear**. Vercel is connected to that repo, so **pushing to GitHub auto-deploys the live site** — do not deploy to Vercel directly. Remember to set the Supabase env vars in Vercel first, and finish the Google OAuth setup above.

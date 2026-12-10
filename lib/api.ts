@@ -26,6 +26,8 @@ interface ProductRow {
 interface OrderRow {
   id: string;
   order_code: string;
+  user_id?: string | null;
+  customer_email?: string | null;
   customer_name: string;
   phone: string;
   address: string;
@@ -59,6 +61,8 @@ const toProduct = (r: ProductRow): Product => ({
 const toOrder = (r: OrderRow): Order => ({
   id: r.id,
   code: r.order_code,
+  userId: r.user_id ?? null,
+  email: r.customer_email ?? null,
   customer: r.customer_name,
   phone: r.phone,
   address: r.address,
@@ -159,6 +163,9 @@ export async function uploadProductImage(file: File): Promise<string> {
 }
 
 export interface NewOrder {
+  /** Set when the customer is logged in; omit/null for guest checkout. */
+  userId?: string | null;
+  email?: string | null;
   customer: string;
   phone: string;
   address: string;
@@ -172,46 +179,82 @@ export interface NewOrder {
 
 const makeOrderCode = () => "JR-" + Math.floor(100000 + Math.random() * 900000);
 
-/** Save a real order to Supabase and return it (with its JR- order code). */
+/** Save a real order to Supabase and return it (with its JR- order code).
+ *  No .select() after insert: RLS only lets the owner/admin read orders,
+ *  so a guest insert cannot read its own row back. The code is generated
+ *  here, so the returned order is built from the input. */
 export async function createOrder(input: NewOrder): Promise<Order> {
   const sb = requireSupabase();
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await sb
-      .from("orders")
-      .insert({
-        order_code: makeOrderCode(),
-        customer_name: input.customer.trim(),
+    const code = makeOrderCode();
+    const { error } = await sb.from("orders").insert({
+      order_code: code,
+      user_id: input.userId ?? null,
+      customer_email: input.email?.trim().toLowerCase() || null,
+      customer_name: input.customer.trim(),
+      phone: input.phone.trim(),
+      address: input.address.trim(),
+      area: input.area,
+      items: input.items,
+      subtotal: input.subtotal,
+      delivery_charge: input.deliveryCharge,
+      total: input.total,
+      payment_method: input.payment,
+      status: "pending",
+    });
+    if (!error) {
+      return {
+        id: code,
+        code,
+        userId: input.userId ?? null,
+        email: input.email ?? null,
+        customer: input.customer.trim(),
         phone: input.phone.trim(),
         address: input.address.trim(),
         area: input.area,
+        payment: input.payment,
         items: input.items,
         subtotal: input.subtotal,
-        delivery_charge: input.deliveryCharge,
+        deliveryCharge: input.deliveryCharge,
         total: input.total,
-        payment_method: input.payment,
         status: "pending",
-      })
-      .select()
-      .single();
-    if (!error) return toOrder(data as OrderRow);
+        date: new Date().toISOString().slice(0, 10),
+      };
+    }
     // 23505 = unique violation on order_code: retry with a fresh code.
     if (error.code !== "23505") throw new Error(error.message);
   }
   throw new Error("Could not place the order. Please try again.");
 }
 
-/** Look up one order by its code + the phone number used at checkout. */
+/** Guest order tracking via the track_order RPC (security definer):
+ *  returns one order only when BOTH code and phone match, so the orders
+ *  table itself stays private (owner/admin select only). */
 export async function trackOrder(code: string, phone: string): Promise<Order | null> {
   const sb = getSupabase();
   if (!sb) return null;
+  const { data, error } = await sb.rpc("track_order", {
+    p_order_code: code.trim(),
+    p_phone: phone.trim(),
+  });
+  if (error) throw new Error(error.message);
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | (Omit<OrderRow, "id"> & { id?: string })
+    | undefined;
+  return row ? toOrder({ ...row, id: row.id ?? row.order_code }) : null;
+}
+
+/** Orders belonging to the logged-in customer (RLS: owner or admin). */
+export async function fetchMyOrders(userId: string): Promise<Order[]> {
+  const sb = getSupabase();
+  if (!sb) return [];
   const { data, error } = await sb
     .from("orders")
     .select("*")
-    .ilike("order_code", code.trim())
-    .eq("phone", phone.trim())
-    .maybeSingle();
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return data ? toOrder(data as OrderRow) : null;
+  return (data as OrderRow[]).map(toOrder);
 }
 
 export async function fetchOrders(): Promise<Order[]> {
