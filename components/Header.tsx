@@ -184,11 +184,6 @@ export default function Header() {
                 {n.label}
               </Link>
             ))}
-            {isAdmin && (
-              <Link href="/admin" className="ml-auto px-3 py-2.5 text-sm font-bold text-red-300 transition hover:text-white">
-                Admin Panel
-              </Link>
-            )}
           </div>
         </nav>
       </div>
