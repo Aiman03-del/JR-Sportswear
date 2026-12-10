@@ -264,3 +264,5 @@ form also still works.
 ## Deployment
 
 Code lives in GitHub repo **Aiman03-del/JR-Sportswear**. Vercel is connected to that repo, so **pushing to GitHub auto-deploys the live site** — do not deploy to Vercel directly. Remember to set the Supabase env vars in Vercel first, and finish the Google OAuth setup above.
+
+<!-- ImageKit env configured 2026-12-10 -->
