@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentTeamRole, serverSupabase, type TeamRole } from "@/lib/admin-server";
 import { slugify } from "@/lib/types";
+import { AI_GENERIC_MESSAGE, AI_QUOTA_MESSAGE, isAiQuotaError } from "@/lib/ai-errors";
 
 // Admin AI Assistant — admin/staff tell the AI (Bangla / Banglish /
 // English) what to do and it performs store actions server-side with the
@@ -69,7 +70,8 @@ function rateLimited(key: string) {
 // ---------------------------------------------------------------- Gemini
 async function geminiJson(
   apiKey: string,
-  parts: Array<Record<string, unknown>>
+  parts: Array<Record<string, unknown>>,
+  state?: { quota: boolean }
 ): Promise<Record<string, unknown> | null> {
   for (const model of MODELS) {
     try {
@@ -100,10 +102,11 @@ async function geminiJson(
         clearTimeout(timer);
       }
       if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        if (state && isAiQuotaError(res.status, detail)) state.quota = true;
         // Quota (429), unknown model (404) and transient 5xx: try next model.
-        if ([404,429,500,502,503].includes(res.status)) continue;
-        const detail = await res.text().catch(()=>"");
-        if (/RESOURCE_EXHAUSTED|quota/i.test(detail)) continue;
+        if ([404, 429, 500, 502, 503].includes(res.status)) continue;
+        if (isAiQuotaError(res.status, detail)) continue;
         return null;
       }
       const data = await res.json();
@@ -536,16 +539,17 @@ async function csvToProducts(
   const fields = new Set(Object.values(mapping));
   if (!fields.has("name") || !fields.has("price")) {
     // Ask AI to map unfamiliar columns.
+    const aiState = { quota: false };
     const ai = await geminiJson(apiKey, [{ text:
       `Map these CSV headers to fields name, price, oldPrice, category, team, stock, description, imageUrl, badge, tags. ` +
       `Headers: ${JSON.stringify(headers)}. Sample row: ${JSON.stringify(rows[1])}. ` +
-      `Return ONLY JSON {"mapping":{"0":"name","1":"price"}} using column indexes, omit unknown columns.` }]);
+      `Return ONLY JSON {"mapping":{"0":"name","1":"price"}} using column indexes, omit unknown columns.` }], aiState);
     const m = (ai?.mapping ?? {}) as Record<string, string>;
     mapping = {};
     Object.entries(m).forEach(([i, f]) => { if (typeof f === "string") mapping[Number(i)] = f; });
     const f2 = new Set(Object.values(mapping));
     if (!f2.has("name") || !f2.has("price"))
-      return { products: [], skipped: 0, error: "Could not find name and price columns in this CSV. Use headers like: name, price, category, stock." };
+      return { products: [], skipped: 0, error: aiState.quota ? AI_QUOTA_MESSAGE : "Could not find name and price columns in this CSV. Use headers like: name, price, category, stock." };
   }
   const products: PendingProduct[] = [];
   let skipped = 0;
@@ -691,6 +695,7 @@ export async function POST(request: NextRequest) {
         errors.push({ tool: "add_product", ok: false, title: img.fileName || "Image", details: [], error: "Unsupported image. Use JPG, PNG or WebP." });
         continue;
       }
+      const aiState = { quota: false };
       const ai = await geminiJson(apiKey, [
         { inlineData: { mimeType: match[1], data: match[2] } },
         { text:
@@ -701,9 +706,9 @@ export async function POST(request: NextRequest) {
           `"tags":["3-5 English search tags"],"badge":"New or empty",` +
           `"suggestedPrice": typical Bangladesh fan-version price in Tk as a number (600-1500)}` +
           (message ? `\nAdmin note: "${message}" — follow it for name/category if given.` : "") },
-      ]);
+      ], aiState);
       if (!ai?.name) {
-        errors.push({ tool: "add_product", ok: false, title: img.fileName || "Image", details: [], error: "AI could not read this image. Try a clearer photo." });
+        errors.push({ tool: "add_product", ok: false, title: img.fileName || "Image", details: [], error: aiState.quota ? AI_QUOTA_MESSAGE : "AI could not read this image. Try a clearer photo." });
         continue;
       }
       try {
@@ -723,7 +728,12 @@ export async function POST(request: NextRequest) {
       }
     }
     if (!drafts.length)
-      return NextResponse.json({ reply: bangla ? "ছবি থেকে প্রোডাক্ট বানানো যায়নি।" : "Could not create products from these images.", results: errors });
+      return NextResponse.json({
+        reply: errors.some((e) => e.error === AI_QUOTA_MESSAGE)
+          ? AI_QUOTA_MESSAGE
+          : bangla ? "ছবি থেকে প্রোডাক্ট বানানো যায়নি।" : "Could not create products from these images.",
+        results: errors,
+      });
     // Price given in the message = admin already decided: add directly.
     // No price = show drafts with AI-suggested price for confirmation/edit.
     if (prices.length) {
@@ -800,10 +810,11 @@ CURRENT PRODUCTS: ${JSON.stringify(productRows ?? [])}
 RECENT ORDERS: ${JSON.stringify(orderRows ?? [])}
 ${history ? `CONVERSATION:\n${history}\n` : ""}Admin: ${message}`;
 
-  const ai = await geminiJson(apiKey, [{ text: prompt }]);
+  const aiState = { quota: false };
+  const ai = await geminiJson(apiKey, [{ text: prompt }], aiState);
   if (!ai)
     return NextResponse.json(
-      { error: "AI is unavailable right now (quota or service). Please try again later." },
+      { error: aiState.quota ? AI_QUOTA_MESSAGE : AI_GENERIC_MESSAGE },
       { status: 502 }
     );
   const actions = Array.isArray(ai.actions) ? ai.actions.slice(0, 5) : [];

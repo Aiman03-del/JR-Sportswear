@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireTeam } from "@/lib/admin-server";
 import { parseAiSuggestion, type AiProductSuggestion } from "@/lib/ai-parse";
+import { AI_GENERIC_MESSAGE, AI_QUOTA_MESSAGE, isAiQuotaError } from "@/lib/ai-errors";
 
 // AI product assist (optional): polished name, description, badge and
 // team guess for a jersey, via Google Gemini's free tier.
@@ -67,7 +68,8 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
   "tags": ["3-5 short English search tags"]
 }`;
 
-  let lastError = "AI service is unavailable right now.";
+  let lastError = AI_GENERIC_MESSAGE;
+  let quotaFinished = false;
   for (const model of MODELS) {
     try {
       const controller = new AbortController();
@@ -104,11 +106,9 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
       }
       if (!res.ok) {
         const detail = await res.text().catch(() => "");
-        lastError =
-          res.status === 429
-            ? "Today's free AI quota is used up — please try again later."
-            : `AI request failed (${res.status}). ${detail.slice(0, 160)}`;
-        if ([404,429,500,502,503].includes(res.status) || /RESOURCE_EXHAUSTED|quota/i.test(detail)) continue; // quota/model/transient: next model
+        if (isAiQuotaError(res.status, detail)) quotaFinished = true;
+        lastError = quotaFinished ? AI_QUOTA_MESSAGE : AI_GENERIC_MESSAGE;
+        if ([404, 429, 500, 502, 503].includes(res.status) || isAiQuotaError(res.status, detail)) continue; // quota/model/transient: next model
         break;
       }
       const data = await res.json();
@@ -118,11 +118,14 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
       const text = parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
       const suggestion = parseAiSuggestion(text, { name, team, category });
       if (suggestion) return NextResponse.json({ suggestion });
-      lastError = "AI returned an unreadable answer. Please try again.";
+      lastError = AI_GENERIC_MESSAGE;
       // fall through to the next model
-    } catch (e) {
-      lastError = e instanceof Error ? e.message : lastError;
+    } catch {
+      lastError = AI_GENERIC_MESSAGE;
     }
   }
-  return NextResponse.json({ error: lastError }, { status: 502 });
+  return NextResponse.json(
+    { error: quotaFinished ? AI_QUOTA_MESSAGE : lastError },
+    { status: 502 }
+  );
 }

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { site } from "@/lib/site";
+import { AI_QUOTA_MESSAGE, isAiQuotaError } from "@/lib/ai-errors";
 
 // Customer chat assistant — strictly JR Sportswear shopping help only.
 // Gemini when GEMINI_API_KEY is set; otherwise rule-based answers so the
@@ -150,6 +151,7 @@ Assistant:`;
   // so the customer never stares at "Typing…" forever.
   const deadline = Date.now() + 20_000;
   let lastStatus = 0;
+  let quotaFinished = false;
   for (const model of MODELS) {
     const remaining = deadline - Date.now();
     if (remaining <= 500) break;
@@ -181,7 +183,9 @@ Assistant:`;
       }
       if (!res.ok) {
         lastStatus = res.status;
-        if (res.status === 404 || res.status === 429) continue;
+        const detail = await res.text().catch(() => "");
+        if (isAiQuotaError(res.status, detail)) quotaFinished = true;
+        if (res.status === 404 || res.status === 429 || quotaFinished) continue;
         return NextResponse.json({ reply: fallback(message, ctx), ai: false, aiError: res.status });
       }
       const data = await res.json();
@@ -198,5 +202,7 @@ Assistant:`;
       break;
     } catch { break; } // timeout/abort or network: fallback below
   }
+  if (quotaFinished)
+    return NextResponse.json({ reply: AI_QUOTA_MESSAGE, ai: false, aiError: lastStatus });
   return NextResponse.json({ reply: fallback(message, ctx), ai: false, aiError: lastStatus });
 }
