@@ -77,6 +77,9 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
   const [authError, setAuthError] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState("");
+  // Preserve deep-link query (e.g. /admin/orders?code=JR-123) through login.
+  const [nextPath, setNextPath] = useState(pathname);
+  useEffect(() => { setNextPath(pathname + window.location.search); }, [pathname]);
 
   // Close the mobile drawer whenever the route changes; lock body scroll
   // and allow Escape while it is open.
@@ -118,7 +121,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
     setGoogleBusy(true);
     setAuthError("");
     try {
-      await signInWithGoogle(pathname.startsWith("/admin") ? pathname : "/admin");
+      await signInWithGoogle(nextPath.startsWith("/admin") ? nextPath : "/admin");
     } catch (e) {
       setAuthError(e instanceof Error ? e.message : "Google login could not start.");
       setGoogleBusy(false);
@@ -177,7 +180,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
                   <GoogleIcon /> {googleBusy ? "Opening Google…" : "Continue with Google"}
                 </button>
                 <Link
-                  href={`/login?next=${encodeURIComponent(pathname)}`}
+                  href={`/login?next=${encodeURIComponent(nextPath)}`}
                   className="mt-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-brand px-4 py-3 text-center font-bold leading-snug text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
                 >
                   <Mail size={17} /> Log in with Email

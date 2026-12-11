@@ -34,6 +34,35 @@ export default function AdminOrdersPage() {
   const [total, setTotal] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+  // Deep link from the order email: /admin/orders?code=JR-123456
+  const [highlightCode, setHighlightCode] = useState("");
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("code")?.trim();
+    if (code) {
+      setHighlightCode(code);
+      setQuery(code); // server search finds it regardless of page/status
+      setFilter("all");
+      setPage(1);
+    }
+  }, []);
+  // Auto-expand + scroll to the deep-linked order once it loads.
+  useEffect(() => {
+    if (!highlightCode || loading) return;
+    const match = orders.find((o) => o.code.toLowerCase() === highlightCode.toLowerCase());
+    if (!match) return;
+    setExpanded((prev) => new Set(prev).add(match.id));
+    const t = setTimeout(() => {
+      document.getElementById(`order-${match.code}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [highlightCode, orders, loading]);
+  const clearDeepLink = () => {
+    setHighlightCode("");
+    setQuery("");
+    setPage(1);
+    window.history.replaceState(null, "", window.location.pathname);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -150,6 +179,15 @@ export default function AdminOrdersPage() {
         subtitle="Change a status — customers see it instantly on the Track Order page and in My Orders."
       />
       {error && <ErrorBanner message={error} />}
+      {highlightCode && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-accent/30 bg-pink-light px-4 py-3 text-sm font-semibold text-accent-dark">
+          Showing order {highlightCode} from the email link.
+          <button type="button" onClick={clearDeepLink}
+            className="ml-auto rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition hover:text-accent">
+            Show all orders
+          </button>
+        </div>
+      )}
 
       {/* Filter chips + search */}
       <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -211,8 +249,11 @@ export default function AdminOrdersPage() {
           filtered.map((o) => {
             const open = expanded.has(o.id);
             const itemCount = o.items.reduce((s, it) => s + it.qty, 0);
+            const highlighted = highlightCode !== "" && o.code.toLowerCase() === highlightCode.toLowerCase();
             return (
-              <Card key={o.id} className="overflow-hidden">
+              <div key={o.id} id={`order-${o.code}`}
+                className={highlighted ? "rounded-2xl ring-4 ring-accent/50" : undefined}>
+              <Card className="overflow-hidden">
                 {/* Order header */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-black/[0.06] bg-sand/50 px-5 py-4">
                   <div className="min-w-0">
@@ -404,6 +445,7 @@ export default function AdminOrdersPage() {
                   )}
                 </div>
               </Card>
+              </div>
             );
           })
         )}

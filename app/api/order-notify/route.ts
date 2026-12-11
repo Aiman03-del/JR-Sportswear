@@ -114,7 +114,9 @@ async function storeEmail(): Promise<string> {
   }
 }
 
-function orderHtml(o: OrderRow, heading: string, intro: string): string {
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://jr-sportswear.vercel.app").replace(/\/+$/, "");
+
+function orderHtml(o: OrderRow, heading: string, intro: string, cta: { label: string; url: string }): string {
   const rows = (o.items ?? [])
     .map(
       (it) =>
@@ -142,7 +144,10 @@ function orderHtml(o: OrderRow, heading: string, intro: string): string {
         <b>${esc(o.customer_name)}</b> · ${esc(o.phone)}<br>
         ${esc(o.address)}${o.area ? ` · ${esc(o.area)}` : ""}
       </p>
-      <p style="margin:16px 0 0;color:#888;font-size:12px">Order code ${esc(o.order_code)} — keep it for tracking.</p>
+      <p style="margin:24px 0 0;text-align:center">
+        <a href="${esc(cta.url)}" style="display:inline-block;background:#dd1c77;color:#fff;text-decoration:none;font-weight:800;font-size:16px;padding:14px 34px;border-radius:12px">${esc(cta.label)}</a>
+      </p>
+      <p style="margin:16px 0 0;color:#888;font-size:12px;text-align:center">Order code ${esc(o.order_code)} — keep it for tracking.</p>
     </div>
   </div></body></html>`;
 }
@@ -234,7 +239,8 @@ export async function POST(req: Request) {
           html: orderHtml(
             order,
             `New order ${order.order_code}`,
-            "A customer just placed an order on the website. Call to confirm before dispatch."
+            "A customer just placed an order on the website. Call to confirm before dispatch.",
+            { label: "View Order", url: `${SITE_URL}/admin/orders?code=${encodeURIComponent(order.order_code)}` }
           ),
         })
         .then(() => sent++) });
@@ -248,7 +254,8 @@ export async function POST(req: Request) {
           html: orderHtml(
             order,
             "Thank you for your order!",
-            `Your order ${order.order_code} is placed. We will call ${order.phone} to confirm before dispatch.`
+            `Your order ${order.order_code} is placed. We will call ${order.phone} to confirm before dispatch.`,
+            { label: "Track Your Order", url: `${SITE_URL}/track?code=${encodeURIComponent(order.order_code)}` }
           ),
         })
         .then(() => sent++) });

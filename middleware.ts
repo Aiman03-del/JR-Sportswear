@@ -84,16 +84,15 @@ export async function middleware(request: NextRequest) {
 
   if ((isAdminRoute || isAccountRoute) && !user) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
   if (isAdminRoute && user) {
     const role = await teamRole(user.email);
     if (!role) {
-      const accountUrl = new URL("/account", request.url);
-      accountUrl.searchParams.set("error", "not-authorized");
-      return NextResponse.redirect(accountUrl);
+      const unauthorizedUrl = new URL("/unauthorized", request.url);
+      return NextResponse.redirect(unauthorizedUrl);
     }
     if (role === "staff" && ADMIN_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
       const adminUrl = new URL("/admin", request.url);
