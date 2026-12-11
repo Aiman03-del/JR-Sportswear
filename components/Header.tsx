@@ -2,12 +2,14 @@
 import { toast } from "sonner";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, PackageSearch, Search, ShoppingCart, User, X } from "./icons";
 import { useShop } from "@/lib/store";
 import { useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import Logo from "./Logo";
+import { IconTip } from "@/components/ui/tooltip";
+import { announceOverlay, useCloseOnOtherOverlay, useOutsideClose } from "@/lib/overlay";
 
 import { NAV } from "@/lib/site";
 import { useSiteSettings } from "@/lib/settings";
@@ -37,7 +39,15 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
 
-  useEffect(() => { setAccountOpen(false); }, [pathname]);
+  const headerRef = useRef<HTMLElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
+  // Close on route change, outside tap, Escape, or another overlay opening
+  // (e.g. ASK JR chat) — only one overlay open at a time.
+  useEffect(() => { setAccountOpen(false); setOpen(false); }, [pathname]);
+  useOutsideClose(headerRef, open, () => setOpen(false));
+  useOutsideClose(accountRef, accountOpen, () => setAccountOpen(false));
+  useCloseOnOtherOverlay("mobile-menu", () => setOpen(false));
+  useCloseOnOtherOverlay("account", () => setAccountOpen(false));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -67,7 +77,7 @@ export default function Header() {
   };
 
   return (
-    <header className={`sticky top-0 z-40 transition-shadow duration-300 ${scrolled ? "shadow-[0_10px_30px_-12px_rgba(6,35,27,.45)]" : ""}`}>
+    <header ref={headerRef} className={`sticky top-0 z-40 transition-shadow duration-300 ${scrolled ? "shadow-[0_10px_30px_-12px_rgba(6,35,27,.45)]" : ""}`}>
       {/* Announcement marquee */}
       <div className="marquee-mask relative max-w-full overflow-hidden bg-gradient-to-r from-cyan-dark via-accent to-gold py-1.5 text-white">
         <div className="animate-marquee flex w-max max-w-none items-center whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em]">
@@ -86,9 +96,11 @@ export default function Header() {
 
       <div className="bg-brand text-white">
         <div className={`mx-auto flex w-full min-w-0 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-4 transition-all duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
-          <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
-            {open ? <X /> : <Menu />}
-          </button>
+          <IconTip label={open ? "Close menu" : "Open menu"} side="bottom">
+            <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => { if (!open) announceOverlay("mobile-menu"); setOpen(!open); }} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+              {open ? <X aria-hidden /> : <Menu aria-hidden />}
+            </button>
+          </IconTip>
           <Logo showText={false} markClassName="h-12 w-12 sm:h-14 sm:w-14" />
           <form onSubmit={search} className="mx-4 hidden flex-1 md:flex">
             <div className="relative w-full max-w-xl">
@@ -98,29 +110,36 @@ export default function Header() {
                 placeholder="Search jerseys — Real Madrid, Argentina, Bangladesh…"
                 className="w-full rounded-full py-2.5 pl-4 pr-11 text-sm text-ink outline-none ring-gold/0 transition focus:ring-4 focus:ring-gold/30"
               />
-              <button className="absolute right-1 top-1 rounded-full bg-accent p-2 text-white transition hover:bg-accent-dark" aria-label="Search">
-                <Search size={16} />
-              </button>
+              <IconTip label="Search" side="bottom">
+                <button className="absolute right-1 top-1 rounded-full bg-accent p-2 text-white transition hover:bg-accent-dark" aria-label="Search">
+                  <Search size={16} aria-hidden />
+                </button>
+              </IconTip>
             </div>
           </form>
           <div className="ml-auto flex min-w-0 shrink items-center gap-1 sm:gap-2">
-            <Link href="/track" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
-              <PackageSearch size={20} /> <span className="hidden xl:inline">Track</span>
-            </Link>
-            <Link href="/wishlist" className="relative hidden rounded-lg p-2 min-[420px]:block transition hover:bg-white/10" aria-label="Wishlist">
-              <Heart size={21} />
-              {wishlist.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold">{wishlist.length}</span>
-              )}
-            </Link>
+            <IconTip label="Track order" side="bottom">
+              <Link href="/track" aria-label="Track order" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
+                <PackageSearch size={20} aria-hidden /> <span className="hidden xl:inline">Track</span>
+              </Link>
+            </IconTip>
+            <IconTip label="Wishlist" side="bottom">
+              <Link href="/wishlist" className="relative hidden rounded-lg p-2 min-[420px]:block transition hover:bg-white/10" aria-label="Wishlist">
+                <Heart size={21} aria-hidden />
+                {wishlist.length > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold">{wishlist.length}</span>
+                )}
+              </Link>
+            </IconTip>
             {!authLoading && !user && (
               <Link href="/login" className="flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-bold text-brand shadow transition hover:bg-brand-light sm:px-3.5">
                 <User size={16} /> Login
               </Link>
             )}
             {!authLoading && user && (
-              <div className="relative min-w-0">
-                <button onClick={() => setAccountOpen(!accountOpen)} aria-haspopup="menu" aria-expanded={accountOpen}
+              <div ref={accountRef} className="relative min-w-0">
+                <IconTip label="Account" side="bottom">
+                <button onClick={() => { if (!accountOpen) announceOverlay("account"); setAccountOpen(!accountOpen); }} aria-haspopup="menu" aria-expanded={accountOpen} aria-label="Account menu"
                   className="flex min-w-0 max-w-full items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2.5 text-sm font-semibold transition hover:bg-white/10">
                   {avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -131,8 +150,9 @@ export default function Header() {
                     </span>
                   )}
                   <span className="hidden max-w-[110px] truncate xl:inline">{displayName}</span>
-                  <ChevronDown size={15} className={`transition-transform ${accountOpen ? "rotate-180" : ""}`} />
+                  <ChevronDown size={15} aria-hidden className={`transition-transform ${accountOpen ? "rotate-180" : ""}`} />
                 </button>
+                </IconTip>
                 <AnimatePresence>
                   {accountOpen && (
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
@@ -165,13 +185,14 @@ export default function Header() {
                 </AnimatePresence>
               </div>
             )}
+            <IconTip label="Cart" side="bottom">
             <motion.button
               whileTap={{ scale: 0.9 }}
-              onClick={() => setCartOpen(true)}
+              onClick={() => { announceOverlay("cart"); setCartOpen(true); }}
               className="relative rounded-lg p-2 transition hover:bg-white/10"
-              aria-label="Cart"
+              aria-label="Open cart"
             >
-              <ShoppingCart size={21} />
+              <ShoppingCart size={21} aria-hidden />
               <AnimatePresence>
                 {cartCount > 0 && (
                   <motion.span
@@ -186,6 +207,7 @@ export default function Header() {
                 )}
               </AnimatePresence>
             </motion.button>
+            </IconTip>
           </div>
         </div>
         <nav className="hidden border-t border-white/10 lg:block">
@@ -216,7 +238,9 @@ export default function Header() {
               <form onSubmit={search} className="mb-2 flex md:hidden">
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search jerseys…"
                   className="w-full rounded-l-xl border border-black/15 px-3 py-2.5 text-sm outline-none focus:border-brand" />
-                <button className="rounded-r-xl bg-accent px-3.5 text-white" aria-label="Search"><Search size={16} /></button>
+                <IconTip label="Search" side="bottom">
+                  <button className="rounded-r-xl bg-accent px-3.5 text-white" aria-label="Search"><Search size={16} aria-hidden /></button>
+                </IconTip>
               </form>
               {NAV.map((n) => (
                 <Link key={n.label} href={n.href} onClick={() => setOpen(false)} className="block border-b border-black/5 py-3 text-sm font-semibold">

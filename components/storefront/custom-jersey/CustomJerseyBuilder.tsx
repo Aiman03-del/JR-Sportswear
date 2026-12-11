@@ -10,6 +10,8 @@ import { site } from "@/lib/site";
 import { taka } from "@/lib/types";
 import { optimizeImage } from "@/lib/image";
 import { uploadImage } from "@/lib/api";
+import { Eye, Repeat, Trash2 } from "@/components/icons";
+import { IconTip } from "@/components/ui/tooltip";
 
 const input =
   "w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-cyan focus:ring-4 focus:ring-cyan/20";
@@ -116,10 +118,14 @@ function BuilderForm() {
             <JerseyPreview side={side} design={{ style, collar, customerName: name, number, frontText, logoUrl }} />
             <div className="mt-2 flex justify-center gap-2">
               {(["front", "back"] as const).map((s) => (
-                <button key={s} onClick={() => setSide(s)}
-                  className={`slash px-6 py-2 text-sm font-extrabold uppercase italic transition ${side === s ? "bg-gold text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}>
-                  {s === "front" ? "Front" : "Back"}
-                </button>
+                <IconTip key={s} label={s === "front" ? "Show front of jersey" : "Show back of jersey"}>
+                  <button onClick={() => setSide(s)} aria-pressed={side === s}
+                    aria-label={s === "front" ? "Show front of jersey" : "Show back of jersey"}
+                    className={`slash flex items-center gap-1.5 px-5 py-2 text-sm font-extrabold uppercase italic transition ${side === s ? "bg-gold text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}>
+                    {s === "front" ? <Eye size={15} aria-hidden /> : <Repeat size={15} aria-hidden />}
+                    {s === "front" ? "Front" : "Back"}
+                  </button>
+                </IconTip>
               ))}
             </div>
           </div>
@@ -184,9 +190,12 @@ function BuilderForm() {
                 onChange={(e) => onLogo(e.target.files?.[0])} />
             </label>
             {logoUrl && (
-              <button onClick={() => setLogoUrl("")} className="text-sm font-bold text-accent hover:underline">
-                Remove logo
-              </button>
+              <IconTip label="Remove logo">
+                <button onClick={() => setLogoUrl("")} aria-label="Remove logo"
+                  className="rounded-full border border-black/10 bg-white p-2 text-accent transition hover:bg-red-50">
+                  <Trash2 size={16} aria-hidden />
+                </button>
+              </IconTip>
             )}
           </div>
         </div>

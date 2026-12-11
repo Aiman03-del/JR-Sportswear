@@ -18,6 +18,7 @@ import {
   btnGhost, btnPrimary, Card, EmptyState, ErrorBanner, iconBtn, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
 import { useAuth } from "@/lib/auth";
+import { IconTip } from "@/components/ui/tooltip";
 
 function StockBadge({ stock }: { stock: number }) {
   if (stock <= 0)
@@ -85,33 +86,36 @@ function ProductsInner() {
 
   const filtered = products; // already searched/filtered/paginated server-side
 
-  const actions = (p: Product, labelled = false) => (
-    <span className="flex items-center gap-1.5">
-      <Link
-        href={`/product/${p.slug}`}
-        aria-label={`View ${p.name} on the storefront`}
-        title="View on storefront"
-        className={`${iconBtn} bg-sand text-ink/60 hover:text-brand`}
-      >
-        <ExternalLink size={15} aria-hidden />
-      </Link>
-      <Link
-        href={`/admin/products/${p.id}/edit`}
-        aria-label={`Edit ${p.name}`}
-        title="Edit"
-        className={`${labelled ? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20" : iconBtn} bg-brand-light text-brand hover:bg-brand hover:text-white`}
-      >
-        <Pencil size={15} aria-hidden /> {labelled && "Edit"}
-      </Link>
+  const actions = (p: Product) => (
+    <span className="flex flex-nowrap items-center gap-1.5">
+      <IconTip label="View on storefront">
+        <Link
+          href={`/product/${p.slug}`}
+          aria-label={`View ${p.name} on the storefront`}
+          className={`${iconBtn} shrink-0 bg-sand text-ink/60 hover:text-brand`}
+        >
+          <ExternalLink size={15} aria-hidden />
+        </Link>
+      </IconTip>
+      <IconTip label="Edit product">
+        <Link
+          href={`/admin/products/${p.id}/edit`}
+          aria-label={`Edit ${p.name}`}
+          className={`${iconBtn} shrink-0 bg-brand-light text-brand hover:bg-brand hover:text-white`}
+        >
+          <Pencil size={15} aria-hidden />
+        </Link>
+      </IconTip>
       {isAdmin && (
-      <button
-        onClick={() => setToDelete(p)}
-        aria-label={`Delete ${p.name}`}
-        title="Delete"
-        className={`${labelled ? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25" : iconBtn} bg-red-50 text-accent hover:bg-accent hover:text-white`}
-      >
-        <Trash2 size={15} aria-hidden /> {labelled && "Delete"}
-      </button>
+        <IconTip label="Delete product">
+          <button
+            onClick={() => setToDelete(p)}
+            aria-label={`Delete ${p.name}`}
+            className={`${iconBtn} shrink-0 bg-red-50 text-accent hover:bg-accent hover:text-white`}
+          >
+            <Trash2 size={15} aria-hidden />
+          </button>
+        </IconTip>
       )}
     </span>
   );
@@ -259,7 +263,7 @@ function ProductsInner() {
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 flex justify-end">{actions(p, true)}</div>
+                  <div className="mt-3 flex justify-end">{actions(p)}</div>
                 </li>
               ))}
             </ul>

@@ -78,6 +78,11 @@ export {
   FiUserCheck as UserCheck,
   FiUserX as UserX,
   FiBriefcase as Briefcase,
+  FiSend as Send,
+  FiArrowUp as ArrowUp,
+  FiArrowDown as ArrowDown,
+  FiMaximize2 as Maximize,
+  FiRepeat as Repeat,
 } from "react-icons/fi";
 
 export { FaCrown as CrownIcon } from "react-icons/fa6";

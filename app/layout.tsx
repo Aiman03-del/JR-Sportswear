@@ -12,6 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Suspense } from "react";
 import { TopProgressBar } from "@/components/ui/top-progress-bar";
 import { SiteSettingsProvider } from "@/lib/settings";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <MotionProvider><AuthProvider><SiteSettingsProvider><ShopProvider>
+        <MotionProvider><AuthProvider><SiteSettingsProvider><ShopProvider><TooltipProvider delayDuration={300} skipDelayDuration={150}>
           <Suspense fallback={null}><TopProgressBar /></Suspense>
           <Header />
           <main className="min-h-[60vh]">{children}</main>
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CartDrawer />
           <Suspense fallback={null}><ChatWidget /></Suspense>
           <Toaster />
-        </ShopProvider></SiteSettingsProvider></AuthProvider></MotionProvider>
+        </TooltipProvider></ShopProvider></SiteSettingsProvider></AuthProvider></MotionProvider>
       </body>
     </html>
   );

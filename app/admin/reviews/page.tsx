@@ -14,8 +14,9 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  btnGhost, Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows,
+  Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
+import { IconTip } from "@/components/ui/tooltip";
 
 type Filter = "all" | ReviewStatus;
 
@@ -211,32 +212,51 @@ export default function AdminReviewsPage() {
                   </span>
                 </div>
                 {r.comment && <p className="mt-2.5 leading-relaxed text-ink/80">{r.comment}</p>}
-                <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <div className="mt-3 flex flex-nowrap justify-end gap-1.5">
                   {r.status !== "approved" && (
-                    <button
-                      onClick={() => moderate(r, "approved")}
-                      disabled={busyId === r.id}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-brand-dark disabled:opacity-50"
-                    >
-                      {busyId === r.id ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Check size={15} aria-hidden />}
-                      Approve
-                    </button>
+                    <IconTip label="Approve review">
+                      <button
+                        onClick={() => moderate(r, "approved")}
+                        disabled={busyId === r.id}
+                        aria-label={`Approve review by ${r.customerName}`}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:opacity-50"
+                      >
+                        {busyId === r.id ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Check size={15} aria-hidden />}
+                      </button>
+                    </IconTip>
                   )}
                   {r.status !== "rejected" && (
-                    <button onClick={() => moderate(r, "rejected")} disabled={busyId === r.id} className={`${btnGhost} px-3.5 py-2`}>
-                      <X size={15} aria-hidden /> Reject
-                    </button>
+                    <IconTip label="Reject review">
+                      <button
+                        onClick={() => moderate(r, "rejected")}
+                        disabled={busyId === r.id}
+                        aria-label={`Reject review by ${r.customerName}`}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/15 bg-white text-ink/70 shadow-sm transition hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-50"
+                      >
+                        <X size={15} aria-hidden />
+                      </button>
+                    </IconTip>
                   )}
-                  <button onClick={() => setToBlock(r)} disabled={busyId === r.id} className={`${btnGhost} px-3.5 py-2`}>
-                    <Ban size={15} aria-hidden /> Block reviewer
-                  </button>
-                  <button
-                    onClick={() => setToDelete(r)}
-                    disabled={busyId === r.id}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3.5 py-2 text-sm font-bold text-accent shadow-sm transition hover:bg-accent hover:text-white disabled:opacity-50"
-                  >
-                    <Trash2 size={15} aria-hidden /> Delete
-                  </button>
+                  <IconTip label="Block reviewer">
+                    <button
+                      onClick={() => setToBlock(r)}
+                      disabled={busyId === r.id}
+                      aria-label={`Block reviewer ${r.customerName}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/15 bg-white text-ink/70 shadow-sm transition hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-50"
+                    >
+                      <Ban size={15} aria-hidden />
+                    </button>
+                  </IconTip>
+                  <IconTip label="Delete review">
+                    <button
+                      onClick={() => setToDelete(r)}
+                      disabled={busyId === r.id}
+                      aria-label={`Delete review by ${r.customerName}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-accent shadow-sm transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25 disabled:opacity-50"
+                    >
+                      <Trash2 size={15} aria-hidden />
+                    </button>
+                  </IconTip>
                 </div>
               </li>
             ))}

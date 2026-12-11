@@ -7,7 +7,8 @@ import { useShop } from "@/lib/store";
 import { site } from "@/lib/site";
 import { taka } from "@/lib/types";
 import { imageFileToDataUrl } from "@/lib/image";
-import { UploadCloud, X } from "@/components/icons";
+import { Repeat, UploadCloud, X } from "@/components/icons";
+import { IconTip } from "@/components/ui/tooltip";
 
 const input =
   "w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-cyan focus:ring-4 focus:ring-cyan/20";
@@ -54,9 +55,22 @@ function DesignDropzone({
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image} alt={`${label} design preview`} className="max-h-80 w-full object-contain" />
-            <span className="absolute bottom-3 left-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-bold text-white">
-              Tap to replace
-            </span>
+            <IconTip label={`Replace ${label.toLowerCase()} image`}>
+              <button type="button" aria-label={`Replace ${label.toLowerCase()} image`}
+                onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-ink">
+                <Repeat size={13} aria-hidden /> Replace
+              </button>
+            </IconTip>
+            <IconTip label={`Remove ${label.toLowerCase()} image`} side="left">
+              <button type="button" aria-label={`Remove ${label.toLowerCase()} image`}
+                onClick={(e) => { e.stopPropagation(); onRemove(); }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="absolute right-3 top-3 rounded-full bg-ink/80 p-2 text-white shadow transition hover:bg-accent">
+                <X size={15} aria-hidden />
+              </button>
+            </IconTip>
           </>
         ) : (
           <span className="flex flex-col items-center gap-2 px-6 py-10 text-center">
@@ -76,11 +90,6 @@ function DesignDropzone({
           onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }}
         />
       </div>
-      {image && (
-        <button onClick={onRemove} className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-accent hover:underline">
-          <X size={14} aria-hidden /> Remove {label.toLowerCase()} design
-        </button>
-      )}
     </div>
   );
 }

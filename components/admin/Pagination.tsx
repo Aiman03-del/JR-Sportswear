@@ -1,6 +1,7 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "../icons";
 import { AppSelect } from "@/components/ui/app-select";
+import { IconTip } from "@/components/ui/tooltip";
 
 /** Admin list pagination: total count, page-size selector (10/20/50),
  *  prev/next and numbered pages (with ellipsis). Mobile: prev/next +
@@ -54,15 +55,16 @@ export default function Pagination({
       </label>
 
       <nav aria-label="Pagination" className="ml-auto flex items-center gap-1.5">
-        <button
-          className={btn}
-          disabled={current <= 1}
-          onClick={() => onPageChange(current - 1)}
-          aria-label="Previous page"
-        >
-          <ChevronLeft size={16} aria-hidden />
-          <span className="hidden sm:inline">Prev</span>
-        </button>
+        <IconTip label="Previous page">
+          <button
+            className={btn}
+            disabled={current <= 1}
+            onClick={() => onPageChange(current - 1)}
+            aria-label="Previous page"
+          >
+            <ChevronLeft size={16} aria-hidden />
+          </button>
+        </IconTip>
         <span className="px-1 text-sm font-semibold text-ink/55 sm:hidden">
           {current} / {totalPages}
         </span>
@@ -83,15 +85,16 @@ export default function Pagination({
             )
           )}
         </span>
-        <button
-          className={btn}
-          disabled={current >= totalPages}
-          onClick={() => onPageChange(current + 1)}
-          aria-label="Next page"
-        >
-          <span className="hidden sm:inline">Next</span>
-          <ChevronRight size={16} aria-hidden />
-        </button>
+        <IconTip label="Next page">
+          <button
+            className={btn}
+            disabled={current >= totalPages}
+            onClick={() => onPageChange(current + 1)}
+            aria-label="Next page"
+          >
+            <ChevronRight size={16} aria-hidden />
+          </button>
+        </IconTip>
       </nav>
     </div>
   );

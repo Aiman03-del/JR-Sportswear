@@ -14,6 +14,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { btnPrimary, Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
+import { IconTip } from "@/components/ui/tooltip";
 
 const ROLE_OPTIONS = [
   { value: "staff", label: "Staff — products, orders, reviews" },
@@ -144,10 +145,12 @@ export default function AdminTeamPage() {
                       }} />
                   </div>
                   {!isOwner && (
-                    <button onClick={() => setTarget(r)} aria-label={`Remove ${r.email}`}
-                      className="rounded-lg p-2 text-ink/40 transition hover:bg-pink-light hover:text-accent">
-                      <Trash2 size={17} />
-                    </button>
+                    <IconTip label="Remove from team">
+                      <button onClick={() => setTarget(r)} aria-label={`Remove ${r.email} from team`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink/40 transition hover:bg-pink-light hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25">
+                        <Trash2 size={17} aria-hidden />
+                      </button>
+                    </IconTip>
                   )}
                 </li>
               );

@@ -2,6 +2,7 @@
 import { Clock, FacebookIcon, InstagramIcon, Mail, MapPin, Phone, WhatsappIcon, YoutubeIcon } from "../icons";
 import Logo from "../Logo";
 import { useSiteSettings } from "@/lib/settings";
+import { IconTip } from "@/components/ui/tooltip";
 
 // Footer brand block: logo, tagline, contact info, social links.
 export function FooterBrand() {
@@ -66,16 +67,17 @@ export function FooterBrand() {
       {socials.length > 0 && (
         <div className="mt-5 flex gap-2.5">
           {socials.map(({ url, label, Icon }) => (
+            <IconTip key={label} label={label}>
             <a
-              key={label}
               href={url}
               target="_blank"
               rel="noreferrer"
               aria-label={label}
               className="rounded-full bg-white/10 p-2.5 transition hover:bg-accent hover:text-white"
             >
-              <Icon size={15} />
+              <Icon size={15} aria-hidden />
             </a>
+            </IconTip>
           ))}
         </div>
       )}

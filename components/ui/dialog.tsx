@@ -3,6 +3,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "../icons";
 import { cn } from "@/lib/utils";
+import { IconTip } from "./tooltip";
 
 // shadcn/ui Dialog (Radix) — focus trap, Escape to close, aria built in.
 const Dialog = DialogPrimitive.Root;
@@ -40,12 +41,14 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
+      <IconTip label="Close">
       <DialogPrimitive.Close
         aria-label="Close"
         className="absolute right-4 top-4 rounded-full bg-sand p-1.5 text-ink/60 transition hover:bg-brand-light hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
       >
         <X size={16} aria-hidden />
       </DialogPrimitive.Close>
+      </IconTip>
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

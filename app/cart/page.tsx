@@ -11,6 +11,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { IconTip } from "@/components/ui/tooltip";
 
 export default function CartPage() {
   const { cart, products, updateQty, removeFromCart, clearCart, cartTotal, ready } = useShop();
@@ -68,16 +69,22 @@ export default function CartPage() {
                       {item.custom && <p className="mt-1 text-xs font-semibold text-accent">{item.custom.customization.summary}</p>}
                       <div className="mt-3 flex items-center justify-between">
                         <div className="flex items-center rounded-lg border border-black/10">
-                          <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease quantity"><Minus size={14} /></button>
+                          <IconTip label="Decrease quantity">
+                            <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease quantity"><Minus size={14} aria-hidden /></button>
+                          </IconTip>
                           <span className="w-8 text-center text-sm font-bold">{item.qty}</span>
-                          <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty + 1)} aria-label="Increase quantity"><Plus size={14} /></button>
+                          <IconTip label="Increase quantity">
+                            <button className="px-2.5 py-1.5 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty + 1)} aria-label="Increase quantity"><Plus size={14} aria-hidden /></button>
+                          </IconTip>
                         </div>
                         <span className="font-display text-lg font-extrabold text-brand">{taka(p.price * item.qty)}</span>
                       </div>
                     </div>
-                    <button onClick={() => removeFromCart(item.productId, item.size)} className="self-start text-ink/35 transition hover:text-accent" aria-label="Remove item">
-                      <Trash2 size={17} />
-                    </button>
+                    <IconTip label="Remove item" side="left">
+                      <button onClick={() => removeFromCart(item.productId, item.size)} className="self-start text-ink/35 transition hover:text-accent" aria-label={`Remove ${p.name} from cart`}>
+                        <Trash2 size={17} aria-hidden />
+                      </button>
+                    </IconTip>
                   </motion.div>
                 );
               })}

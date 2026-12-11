@@ -15,6 +15,7 @@ import StatusBadge from "@/components/admin/StatusBadge";
 import { AppSelect } from "@/components/ui/app-select";
 import { Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
 import { toast } from "sonner";
+import { IconTip } from "@/components/ui/tooltip";
 
 type Filter = "all" | OrderStatus;
 
@@ -200,7 +201,7 @@ export default function AdminOrdersPage() {
                       <span aria-hidden>·</span> {itemCount} item{itemCount !== 1 ? "s" : ""}
                     </p>
                   </div>
-                  <div className="ml-auto flex items-center gap-3">
+                  <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
                     <p className="text-right">
                       <span className="block text-[11px] font-bold uppercase tracking-wider text-ink/40">Total</span>
                       <span className="font-display text-lg font-extrabold leading-none">{taka(o.total)}</span>
@@ -216,15 +217,16 @@ export default function AdminOrdersPage() {
                       />
                     </label>
                     {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setToDelete(o)}
-                        aria-label={`Delete order ${o.code}`}
-                        title="Delete order (admin only)"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100"
-                      >
-                        <Trash2 size={15} aria-hidden /> Delete
-                      </button>
+                      <IconTip label="Delete order (admin only)">
+                        <button
+                          type="button"
+                          onClick={() => setToDelete(o)}
+                          aria-label={`Delete order ${o.code}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100"
+                        >
+                          <Trash2 size={15} aria-hidden />
+                        </button>
+                      </IconTip>
                     )}
                   </div>
                 </div>
@@ -260,14 +262,16 @@ export default function AdminOrdersPage() {
 
                 {/* Items toggle */}
                 <div className="border-t border-black/[0.06] px-5 py-3">
-                  <button
-                    onClick={() => toggleItems(o.id)}
-                    aria-expanded={open}
-                    className="inline-flex items-center gap-1.5 rounded-lg text-sm font-bold text-brand transition hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
-                  >
-                    {open ? "Hide items" : `Show items (${itemCount})`}
-                    <ChevronDown size={16} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
-                  </button>
+                  <IconTip label={open ? "Hide items" : `Show items (${itemCount})`}>
+                    <button
+                      onClick={() => toggleItems(o.id)}
+                      aria-expanded={open}
+                      aria-label={open ? `Hide items in order ${o.code}` : `Show items (${itemCount}) in order ${o.code}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-light text-brand transition hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+                    >
+                      <ChevronDown size={17} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
+                    </button>
+                  </IconTip>
                   {open && (
                     <div className="mt-3 space-y-1.5 rounded-xl bg-sand/60 px-4 py-3.5 text-sm">
                       {o.items.map((it, i) => (
@@ -281,11 +285,11 @@ export default function AdminOrdersPage() {
                                   <span className="mt-2 flex flex-wrap gap-3">
                                     {it.customization.designImages.map((src, di) => (
                                       <span key={di} className="block">
-                                        <a href={src} target="_blank" rel="noreferrer" title="Click to enlarge">
+                                        <IconTip label="Click to enlarge"><a href={src} target="_blank" rel="noreferrer" aria-label={`Enlarge customer ${di === 0 ? "front" : "back"} design image`}>
                                           {/* eslint-disable-next-line @next/next/no-img-element */}
                                           <img src={src} alt={`Customer ${di === 0 ? "front" : "back"} design`}
                                             className="h-28 w-28 rounded-lg border border-black/10 bg-white object-contain" />
-                                        </a>
+                                        </a></IconTip>
                                         <span className="mt-1 flex items-center justify-between gap-2">
                                           <span className="font-extrabold uppercase">{di === 0 ? "Front" : "Back"}</span>
                                           <a className="underline" href={src} download={`jr-design-${o.code}-${di === 0 ? "front" : "back"}.jpg`}>

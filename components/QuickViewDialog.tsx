@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { imgSrc, onImgError } from "@/lib/img-fallback";
+import { IconTip } from "@/components/ui/tooltip";
 
 /** Customer-facing quick-view modal (shadcn Dialog) from the product card. */
 export default function QuickViewDialog({
@@ -96,14 +97,18 @@ export default function QuickViewDialog({
               >
                 <ShoppingCart size={16} aria-hidden /> Add to Cart
               </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
-                onClick={() => toggleWishlist(product.id)}
-              >
-                <Heart size={17} className={wished ? "fill-accent text-accent" : ""} aria-hidden />
-              </Button>
+              <IconTip label={wished ? "Remove from wishlist" : "Save to wishlist"}>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-11 w-11 shrink-0"
+                  aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+                  aria-pressed={wished}
+                  onClick={() => toggleWishlist(product.id)}
+                >
+                  <Heart size={17} className={wished ? "fill-accent text-accent" : ""} aria-hidden />
+                </Button>
+              </IconTip>
             </div>
             <Link
               href={`/product/${product.slug}`}

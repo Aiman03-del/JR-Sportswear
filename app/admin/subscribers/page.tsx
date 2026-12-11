@@ -11,7 +11,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { btnGhost, Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
+import { Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
+import { IconTip } from "@/components/ui/tooltip";
 
 export default function AdminSubscribersPage() {
   const { isAdmin } = useAuth();
@@ -65,9 +66,15 @@ export default function AdminSubscribersPage() {
           <input className={`${inputCls} pl-10`} value={query} placeholder="Search email…"
             onChange={(e) => { setQuery(e.target.value); setPage(1); }} aria-label="Search subscribers" />
         </label>
-        <button onClick={exportCsv} className={btnGhost}>
-          <Download size={16} /> Export CSV
-        </button>
+        <IconTip label="Export CSV" side="bottom">
+          <button
+            onClick={exportCsv}
+            aria-label="Export subscribers as CSV"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-end rounded-xl border border-black/15 bg-white text-ink/80 shadow-sm transition hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:self-auto"
+          >
+            <Download size={16} aria-hidden />
+          </button>
+        </IconTip>
       </div>
 
       <Card className="mt-5 overflow-hidden">
@@ -82,16 +89,18 @@ export default function AdminSubscribersPage() {
                   <Mail size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{r.email}</p>
+                  <p className="truncate font-semibold" title={r.email}>{r.email}</p>
                   <p className="text-xs text-ink/50">
                     {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                   </p>
                 </div>
                 {isAdmin && (
-                <button onClick={() => setTarget(r)} aria-label={`Delete ${r.email}`}
-                  className="rounded-lg p-2 text-ink/40 transition hover:bg-pink-light hover:text-accent">
-                  <Trash2 size={17} />
-                </button>
+                  <IconTip label="Delete subscriber">
+                    <button onClick={() => setTarget(r)} aria-label={`Delete ${r.email}`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink/40 transition hover:bg-pink-light hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25">
+                      <Trash2 size={17} aria-hidden />
+                    </button>
+                  </IconTip>
                 )}
               </li>
             ))}

@@ -6,11 +6,22 @@ import { useSiteSettings } from "@/lib/settings";
 import { taka } from "@/lib/types";
 import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { AnimatePresence, motion, EASE } from "./motion";
+import { IconTip } from "@/components/ui/tooltip";
+import { announceOverlay, useCloseOnOtherOverlay, useEscapeClose } from "@/lib/overlay";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 export default function CartDrawer() {
   const { cart, products, cartOpen, setCartOpen, updateQty, removeFromCart, cartTotal } = useShop();
   const { settings } = useSiteSettings();
   const close = () => setCartOpen(false);
+  const pathname = usePathname();
+  // Opening the drawer (incl. add-to-cart) closes menu/chat/dropdowns;
+  // another overlay opening, Escape, or route change closes the drawer.
+  useEffect(() => { if (cartOpen) announceOverlay("cart"); }, [cartOpen]);
+  useCloseOnOtherOverlay("cart", close);
+  useEscapeClose(cartOpen, close);
+  useEffect(() => { setCartOpen(false); }, [pathname, setCartOpen]);
   return (
     <AnimatePresence>
       {cartOpen && (
@@ -39,9 +50,11 @@ export default function CartDrawer() {
                   </span>
                 )}
               </h2>
-              <motion.button whileTap={{ scale: 0.88 }} onClick={close} aria-label="Close cart" className="rounded-full p-1.5 transition hover:bg-black/5">
-                <X />
-              </motion.button>
+              <IconTip label="Close cart" side="left">
+                <motion.button whileTap={{ scale: 0.88 }} onClick={close} aria-label="Close cart" className="rounded-full p-1.5 transition hover:bg-black/5">
+                  <X aria-hidden />
+                </motion.button>
+              </IconTip>
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {cart.length === 0 ? (
@@ -77,14 +90,20 @@ export default function CartDrawer() {
                       {item.custom && <p className="mt-1 text-xs font-semibold text-accent">{item.custom.customization.summary}</p>}
                           <div className="mt-2 flex items-center justify-between">
                             <div className="flex items-center rounded-lg border border-black/10">
-                              <button className="px-2 py-1 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease"><Minus size={14} /></button>
+                              <IconTip label="Decrease quantity">
+                                <button className="px-2 py-1 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty - 1)} aria-label="Decrease quantity"><Minus size={14} aria-hidden /></button>
+                              </IconTip>
                               <span className="w-7 text-center text-sm font-bold">{item.qty}</span>
-                              <button className="px-2 py-1 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty + 1)} aria-label="Increase"><Plus size={14} /></button>
+                              <IconTip label="Increase quantity">
+                                <button className="px-2 py-1 transition hover:text-brand" onClick={() => updateQty(item.productId, item.size, item.qty + 1)} aria-label="Increase quantity"><Plus size={14} aria-hidden /></button>
+                              </IconTip>
                             </div>
                             <span className="font-display font-extrabold text-brand">{taka(p.price * item.qty)}</span>
                           </div>
                         </div>
-                        <button onClick={() => removeFromCart(item.productId, item.size)} className="self-start text-ink/35 transition hover:text-accent" aria-label="Remove"><Trash2 size={17} /></button>
+                        <IconTip label="Remove item" side="left">
+                          <button onClick={() => removeFromCart(item.productId, item.size)} className="self-start text-ink/35 transition hover:text-accent" aria-label={`Remove ${p.name} from cart`}><Trash2 size={17} aria-hidden /></button>
+                        </IconTip>
                       </motion.div>
                     );
                   })}

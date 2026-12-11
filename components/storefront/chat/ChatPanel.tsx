@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useSiteSettings } from "@/lib/settings";
+import { Send, X } from "@/components/icons";
+import { IconTip } from "@/components/ui/tooltip";
 
 export interface ChatMsg { role: "user" | "assistant"; text: string; }
 
@@ -102,8 +104,12 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
           <p className="font-display text-sm font-black uppercase italic">JR <span className="text-gold">Assistant</span></p>
           <p className="text-[11px] text-white/70">Ask me anything about jerseys · replies instantly</p>
         </div>
-        <button onClick={onClose} aria-label="Close chat"
-          className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold transition hover:bg-white/20">✕</button>
+        <IconTip label="Close chat" side="left">
+          <button onClick={onClose} aria-label="Close chat"
+            className="shrink-0 rounded-full bg-white/10 p-2.5 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40">
+            <X size={16} aria-hidden />
+          </button>
+        </IconTip>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto bg-sand/60 px-4 py-4">
@@ -146,10 +152,12 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
           placeholder="Type your question…" aria-label="Chat message"
           className="min-w-0 flex-1 rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-cyan focus:ring-4 focus:ring-cyan/20"
         />
-        <button type="submit" disabled={busy || !input.trim()}
-          className="slash shrink-0 bg-accent px-5 py-2.5 text-sm font-extrabold uppercase italic text-white transition hover:bg-accent-dark disabled:opacity-50">
-          Send
-        </button>
+        <IconTip label="Send message">
+          <button type="submit" disabled={busy || !input.trim()} aria-label="Send message"
+            className="slash flex shrink-0 items-center justify-center bg-accent px-4 py-2.5 text-white transition hover:bg-accent-dark disabled:opacity-50">
+            <Send size={17} aria-hidden />
+          </button>
+        </IconTip>
       </form>
     </motion.div>
   );

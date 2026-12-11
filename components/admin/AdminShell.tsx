@@ -13,6 +13,8 @@ import Logo from "@/components/Logo";
 import { ADMIN_EMAILS, useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import { GoogleIcon } from "@/components/AuthForm";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { IconTip } from "@/components/ui/tooltip";
+import { announceOverlay, useCloseOnOtherOverlay } from "@/lib/overlay";
 
 // Private admin area. Layer 1: middleware.ts redirects non-admins before
 // render. Layer 2: this client guard. Layer 3: Supabase RLS admin-only
@@ -75,6 +77,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
   // Close the mobile drawer whenever the route changes; lock body scroll
   // and allow Escape while it is open.
   useEffect(() => setDrawerOpen(false), [pathname]);
+  useCloseOnOtherOverlay("admin-drawer", () => setDrawerOpen(false));
 
   // Middleware bounces staff from admin-only pages with ?error=staff-restricted.
   useEffect(() => {
@@ -280,14 +283,15 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
             <span className="block truncate text-sm font-bold text-white" title={name}>{name}</span>
             <span className="block truncate text-xs text-white/55" title={user.email ?? undefined}>{user.email}</span>
           </span>
-          <button
-            onClick={logout}
-            aria-label="Sign out"
-            title="Sign out"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/70 transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <LogOut size={17} aria-hidden />
-          </button>
+          <IconTip label="Sign out" side="right">
+            <button
+              onClick={logout}
+              aria-label="Sign out"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/70 transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <LogOut size={17} aria-hidden />
+            </button>
+          </IconTip>
         </div>
       </div>
     </div>
@@ -322,13 +326,15 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
               className="fixed inset-y-0 left-0 z-50 h-[100dvh] w-[min(320px,85vw)] max-w-[85vw] overflow-hidden bg-brand-dark text-white shadow-2xl lg:hidden"
               aria-label="Admin menu"
             >
-              <button
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close menu"
-                className="absolute right-3 top-4 flex h-9 w-9 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              >
-                <X size={19} aria-hidden />
-              </button>
+              <IconTip label="Close menu" side="left">
+                <button
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close menu"
+                  className="absolute right-3 top-4 flex h-9 w-9 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  <X size={19} aria-hidden />
+                </button>
+              </IconTip>
               {sidebar}
             </motion.aside>
           </>
@@ -340,14 +346,16 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
         {/* Topbar — outside the scrolling content, always visible */}
         <header className="z-30 shrink-0 border-b border-black/[0.07] bg-white/90 backdrop-blur">
           <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1240px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
-            <button
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open admin menu"
-              aria-expanded={drawerOpen}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white text-ink/75 shadow-sm transition hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 lg:hidden"
-            >
-              <Menu size={19} aria-hidden />
-            </button>
+            <IconTip label="Open menu" side="bottom">
+              <button
+                onClick={() => { announceOverlay("admin-drawer"); setDrawerOpen(true); }}
+                aria-label="Open admin menu"
+                aria-expanded={drawerOpen}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white text-ink/75 shadow-sm transition hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 lg:hidden"
+              >
+                <Menu size={19} aria-hidden />
+              </button>
+            </IconTip>
 
             <nav aria-label="Breadcrumb" className="min-w-0 shrink">
               <ol className="flex items-center gap-1.5 text-sm">
@@ -381,13 +389,15 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
               />
             </form>
 
-            <Link
-              href="/"
-              className="ml-auto inline-flex min-w-0 shrink-0 flex-wrap items-center justify-center gap-2 break-words rounded-xl border border-black/10 bg-white px-3 py-2.5 text-center text-sm font-bold leading-snug text-brand shadow-sm transition hover:border-brand/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:px-3.5 md:ml-0"
-            >
-              <Store size={16} aria-hidden />
-              <span className="hidden sm:inline">View site</span>
-            </Link>
+            <IconTip label="View site" side="bottom">
+              <Link
+                href="/"
+                aria-label="View site"
+                className="ml-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white text-brand shadow-sm transition hover:border-brand/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 md:ml-0"
+              >
+                <Store size={17} aria-hidden />
+              </Link>
+            </IconTip>
 
             <div className="flex shrink-0 items-center gap-2.5 border-l border-black/[0.08] pl-3">
               {avatarEl("h-9 w-9 text-xs")}

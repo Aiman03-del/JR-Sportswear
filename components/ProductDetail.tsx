@@ -9,6 +9,7 @@ import ProductReviews from "@/components/ProductReviews";
 import { categoryHref } from "@/lib/site";
 import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { Reveal, fadeUp, motion, stagger } from "@/components/motion";
+import { IconTip } from "@/components/ui/tooltip";
 
 export default function ProductDetail({ slug }: { slug: string }) {
   const id = decodeURIComponent(slug);
@@ -94,19 +95,26 @@ export default function ProductDetail({ slug }: { slug: string }) {
 
           <motion.div variants={fadeUp} className="mt-7 flex flex-wrap items-center gap-3">
             <div className="flex items-center rounded-xl border border-black/15 bg-white">
-              <button className="px-3 py-3 transition hover:text-brand" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease"><Minus size={16} /></button>
+              <IconTip label="Decrease quantity">
+                <button className="px-3 py-3 transition hover:text-brand" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity"><Minus size={16} aria-hidden /></button>
+              </IconTip>
               <span className="w-9 text-center font-bold">{qty}</span>
-              <button className="px-3 py-3 transition hover:text-brand" onClick={() => setQty(qty + 1)} aria-label="Increase"><Plus size={16} /></button>
+              <IconTip label="Increase quantity">
+                <button className="px-3 py-3 transition hover:text-brand" onClick={() => setQty(qty + 1)} aria-label="Increase quantity"><Plus size={16} aria-hidden /></button>
+              </IconTip>
             </div>
             <motion.button whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.97 }}
               onClick={() => addToCart(product.id, size || product.sizes[1] || product.sizes[0] || "L", qty)} disabled={product.stock === 0}
               className="flex min-w-0 max-w-full flex-1 flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-accent px-4 py-3.5 text-center text-sm font-bold leading-snug text-white shadow transition-colors hover:bg-accent-dark disabled:opacity-50 sm:px-6 sm:text-base">
               <ShoppingCart size={19} /> Add to Cart — {taka(product.price * qty)}
             </motion.button>
-            <motion.button whileTap={{ scale: 0.88 }} onClick={() => toggleWishlist(product.id)} aria-label="Toggle wishlist"
-              className="rounded-xl border border-black/15 bg-white p-3.5 transition hover:border-accent">
-              <Heart size={19} className={wished ? "fill-accent text-accent" : ""} />
-            </motion.button>
+            <IconTip label={wished ? "Remove from wishlist" : "Save to wishlist"}>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={() => toggleWishlist(product.id)}
+                aria-label={wished ? "Remove from wishlist" : "Save to wishlist"} aria-pressed={wished}
+                className="rounded-xl border border-black/15 bg-white p-3.5 transition hover:border-accent">
+                <Heart size={19} aria-hidden className={wished ? "fill-accent text-accent" : ""} />
+              </motion.button>
+            </IconTip>
           </motion.div>
 
           <motion.div variants={fadeUp} className="mt-8 grid gap-3.5 rounded-2xl border border-black/[0.06] bg-white p-5 text-sm shadow-card sm:grid-cols-2">

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
-  ChevronDown, ChevronUp, MessageSquare, Pencil, Plus, Trash2,
+  ArrowDown, ArrowUp, MessageSquare, Pencil, Plus, Trash2,
 } from "../../../components/icons";
 import { deleteFaq, getAllFaqs, saveFaq, type CustomFaq } from "@/lib/api";
 import {
@@ -13,6 +13,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { btnGhost, btnPrimary, Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows } from "@/components/admin/ui";
+import { IconTip } from "@/components/ui/tooltip";
 
 export default function AdminFaqsPage() {
   const [rows, setRows] = useState<CustomFaq[]>([]);
@@ -100,14 +101,18 @@ export default function AdminFaqsPage() {
             {rows.map((r, i) => (
               <li key={r.id} className="flex items-start gap-3 px-5 py-4">
                 <div className="flex shrink-0 flex-col">
-                  <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"
-                    className="rounded p-1 text-ink/40 transition hover:text-brand disabled:opacity-30">
-                    <ChevronUp size={16} />
-                  </button>
-                  <button onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down"
-                    className="rounded p-1 text-ink/40 transition hover:text-brand disabled:opacity-30">
-                    <ChevronDown size={16} />
-                  </button>
+                  <IconTip label="Move up" side="right">
+                    <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move FAQ up: ${r.question}`}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-ink/40 transition hover:bg-brand-light hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-30">
+                      <ArrowUp size={15} aria-hidden />
+                    </button>
+                  </IconTip>
+                  <IconTip label="Move down" side="right">
+                    <button onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label={`Move FAQ down: ${r.question}`}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-ink/40 transition hover:bg-brand-light hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-30">
+                      <ArrowDown size={15} aria-hidden />
+                    </button>
+                  </IconTip>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">
@@ -118,14 +123,18 @@ export default function AdminFaqsPage() {
                   </p>
                   <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink/60">{r.answer}</p>
                 </div>
-                <button onClick={() => openForm(r)} aria-label="Edit FAQ"
-                  className="rounded-lg p-2 text-ink/40 transition hover:bg-brand-light hover:text-brand">
-                  <Pencil size={16} />
-                </button>
-                <button onClick={() => setTarget(r)} aria-label="Delete FAQ"
-                  className="rounded-lg p-2 text-ink/40 transition hover:bg-pink-light hover:text-accent">
-                  <Trash2 size={16} />
-                </button>
+                <IconTip label="Edit FAQ">
+                  <button onClick={() => openForm(r)} aria-label={`Edit FAQ: ${r.question}`}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink/40 transition hover:bg-brand-light hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20">
+                    <Pencil size={16} aria-hidden />
+                  </button>
+                </IconTip>
+                <IconTip label="Delete FAQ">
+                  <button onClick={() => setTarget(r)} aria-label={`Delete FAQ: ${r.question}`}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink/40 transition hover:bg-pink-light hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25">
+                    <Trash2 size={16} aria-hidden />
+                  </button>
+                </IconTip>
               </li>
             ))}
           </ul>

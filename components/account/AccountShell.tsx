@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   User,
 } from "../icons";
+import { IconTip } from "@/components/ui/tooltip";
 import { useAuth, userAvatarUrl, userDisplayName } from "@/lib/auth";
 import { AccountSkeleton } from "./AccountUI";
 
@@ -151,8 +152,10 @@ function AccountShell({ children }: { children: ReactNode }) {
                 </span>
               )}
               {(isAdmin || isStaff) && (
+                <IconTip label={isAdmin ? "Admin" : "Staff"}>
                 <span
-                  title={isAdmin ? "Admin" : "Staff"}
+                  tabIndex={0}
+                  role="img"
                   aria-label={isAdmin ? "Admin" : "Staff"}
                   className={`absolute -bottom-1 -right-1 z-10 flex h-6 w-6 items-center justify-center rounded-full ring-[3px] ring-brand ${
                     isAdmin ? "bg-gold text-brand" : "bg-cyan text-brand"
@@ -160,6 +163,7 @@ function AccountShell({ children }: { children: ReactNode }) {
                 >
                   {isAdmin ? <CrownIcon size={11} aria-hidden /> : <Briefcase size={11} aria-hidden />}
                 </span>
+                </IconTip>
               )}
             </span>
 

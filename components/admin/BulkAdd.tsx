@@ -15,6 +15,7 @@ import { aiProductAssist, AiNotConfiguredError } from "@/lib/ai-assist";
 import { btnBrand, btnGhost, btnPrimary, Card, CardHeader, inputCls, PageHeader } from "@/components/admin/ui";
 import { CategorySelect } from "./category-select";
 import { onImgError } from "@/lib/img-fallback";
+import { IconTip } from "@/components/ui/tooltip";
 
 // Bulk add: drop many jersey photos (or import a CSV), fix names/prices
 // in editable rows, optionally let AI polish name/description, then
@@ -503,33 +504,41 @@ export default function BulkAdd() {
                     </fieldset>
 
                     {/* Row actions */}
-                    <div className="flex shrink-0 gap-2 lg:flex-col">
-                      <button
-                        onClick={() => aiFillRow(row)} disabled={row.aiBusy || done || publishing}
-                        className={`${btnBrand} px-3 py-2 text-[13px]`}
-                        title="Use AI to write the name, team and description"
-                      >
-                        {row.aiBusy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Sparkles size={15} aria-hidden />}
-                        AI Fill
-                      </button>
-                      <button
-                        onClick={() => setRows((rs) => {
-                          const at = rs.findIndex((r) => r.id === row.id);
-                          const copy = { ...row, id: newId(), status: "idle" as RowStatus, progress: 0, error: "", imageUrl: row.file ? "" : row.imageUrl };
-                          return [...rs.slice(0, at + 1), copy, ...rs.slice(at + 1)];
-                        })}
-                        disabled={publishing}
-                        className={`${btnGhost} px-3 py-2 text-[13px]`}
-                      >
-                        <Copy size={15} aria-hidden /> Duplicate
-                      </button>
-                      <button
-                        onClick={() => setRows((rs) => rs.filter((r) => r.id !== row.id))}
-                        disabled={publishing}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-bold text-accent transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25 disabled:opacity-60"
-                      >
-                        <Trash2 size={15} aria-hidden /> Remove
-                      </button>
+                    <div className="flex shrink-0 flex-nowrap items-center gap-2 lg:flex-col lg:items-end">
+                      <IconTip label="AI Fill — use AI to write the name, team and description" side="left">
+                        <button
+                          onClick={() => aiFillRow(row)} disabled={row.aiBusy || done || publishing}
+                          aria-label="AI Fill — use AI to write the name, team and description"
+                          className={`${btnBrand} h-9 px-3 py-2 text-[13px]`}
+                        >
+                          {row.aiBusy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Sparkles size={15} aria-hidden />}
+                          AI
+                        </button>
+                      </IconTip>
+                      <IconTip label="Duplicate row" side="left">
+                        <button
+                          onClick={() => setRows((rs) => {
+                            const at = rs.findIndex((r) => r.id === row.id);
+                            const copy = { ...row, id: newId(), status: "idle" as RowStatus, progress: 0, error: "", imageUrl: row.file ? "" : row.imageUrl };
+                            return [...rs.slice(0, at + 1), copy, ...rs.slice(at + 1)];
+                          })}
+                          disabled={publishing}
+                          aria-label={`Duplicate row${row.name ? `: ${row.name}` : ""}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/15 bg-white text-ink/70 shadow-sm transition hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-60"
+                        >
+                          <Copy size={15} aria-hidden />
+                        </button>
+                      </IconTip>
+                      <IconTip label="Remove row" side="left">
+                        <button
+                          onClick={() => setRows((rs) => rs.filter((r) => r.id !== row.id))}
+                          disabled={publishing}
+                          aria-label={`Remove row${row.name ? `: ${row.name}` : ""}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-accent transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25 disabled:opacity-60"
+                        >
+                          <Trash2 size={15} aria-hidden />
+                        </button>
+                      </IconTip>
                     </div>
                   </div>
                   {row.status === "working" && (

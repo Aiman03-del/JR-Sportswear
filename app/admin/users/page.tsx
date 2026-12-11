@@ -13,8 +13,9 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  btnGhost, Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows,
+  Card, EmptyState, ErrorBanner, inputCls, PageHeader, SkeletonRows,
 } from "@/components/admin/ui";
+import { IconTip } from "@/components/ui/tooltip";
 
 type Filter = "all" | "active" | "blocked";
 
@@ -117,16 +118,25 @@ export default function AdminUsersPage() {
         </span>
       );
     return u.isBlocked ? (
-      <button onClick={() => { setTarget(u); setReason(""); }} className={`${btnGhost} px-3 py-2`}>
-        <UserCheck size={15} aria-hidden /> Unblock
-      </button>
+      <IconTip label="Unblock user">
+        <button
+          onClick={() => { setTarget(u); setReason(""); }}
+          aria-label={`Unblock ${u.name || u.email}`}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/15 bg-white text-ink/70 shadow-sm transition hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+        >
+          <UserCheck size={15} aria-hidden />
+        </button>
+      </IconTip>
     ) : (
-      <button
-        onClick={() => { setTarget(u); setReason(""); }}
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-accent shadow-sm transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
-      >
-        <Ban size={15} aria-hidden /> Block
-      </button>
+      <IconTip label="Block user">
+        <button
+          onClick={() => { setTarget(u); setReason(""); }}
+          aria-label={`Block ${u.name || u.email}`}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-accent shadow-sm transition hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
+        >
+          <Ban size={15} aria-hidden />
+        </button>
+      </IconTip>
     );
   };
 
@@ -136,8 +146,8 @@ export default function AdminUsersPage() {
         {(u.name || u.email || "U").trim().charAt(0).toUpperCase()}
       </span>
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{u.name || "—"}</span>
-        <span className="flex items-center gap-1 truncate text-xs text-ink/50">
+        <span className="block truncate font-semibold" title={u.name || undefined}>{u.name || "—"}</span>
+        <span className="flex items-center gap-1 truncate text-xs text-ink/50" title={u.email}>
           <Mail size={12} aria-hidden /> {u.email}
         </span>
         {u.isBlocked && u.blockedReason && (
