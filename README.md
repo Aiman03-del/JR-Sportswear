@@ -307,3 +307,5 @@ sign in and manage everything; neither can be blocked. Configured via
   locked out.
 - **FAQs**: `/faq` auto-generates delivery/city/payment/custom-jersey/
   contact answers from Settings; admins add custom FAQs at `/admin/faqs`.
+
+<!-- deploy trigger: GEMINI_API_KEY set -->
