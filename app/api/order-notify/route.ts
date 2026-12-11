@@ -18,6 +18,37 @@ const esc = (v: unknown) =>
 const taka = (n: number) => "Tk " + Number(n || 0).toLocaleString("en-IN");
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
+// Env values pasted into Vercel sometimes carry surrounding quotes or
+// stray whitespace/newlines — that alone makes Brevo reject AUTH (535)
+// or the sender (553) before any mail reaches Brevo's logs.
+const cleanEnv = (v: string | undefined) =>
+  (v ?? "").trim().replace(/^["']|["']$/g, "").trim();
+
+// Parse SMTP_FROM in any of: `Name <a@b.com>`, `a@b.com`, `"Name <a@b.com>"`.
+// Returns a nodemailer address object, or null if no valid address inside.
+function parseFrom(raw: string): { name: string; address: string } | null {
+  const v = cleanEnv(raw);
+  const angled = v.match(/^(.*?)<\s*([^<>\s]+@[^<>\s]+)\s*>$/);
+  if (angled && isEmail(angled[2]))
+    return { name: angled[1].trim().replace(/^["']|["']$/g, "") || "JR Sportswear", address: angled[2].toLowerCase() };
+  if (isEmail(v)) return { name: "JR Sportswear", address: v.toLowerCase() };
+  const bare = v.match(/[^\s<>"]+@[^\s<>"]+/);
+  return bare && isEmail(bare[0]) ? { name: "JR Sportswear", address: bare[0].toLowerCase() } : null;
+}
+
+// Safe SMTP error summary for logs/response: codes + server message only,
+// never credentials. Brevo: 535 = bad SMTP login/key, 553 = sender not
+// verified/authorized, EAUTH/ECONNECTION/ETIMEDOUT = auth/network.
+function smtpError(e: unknown) {
+  const err = (e ?? {}) as { code?: string; command?: string; responseCode?: number; response?: string; message?: string };
+  return {
+    code: err.code ?? null,
+    command: err.command ?? null,
+    responseCode: err.responseCode ?? null,
+    message: String(err.response || err.message || e).slice(0, 300),
+  };
+}
+
 // Small in-memory rate limit (per server instance): 10/min/IP.
 const hits = new Map<string, number[]>();
 function rateLimited(ip: string): boolean {
@@ -59,7 +90,11 @@ async function supabaseRpc(fn: string, body: Record<string, unknown>) {
     body: JSON.stringify(body),
     cache: "no-store",
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.error("order-notify: supabase rpc failed", fn, res.status,
+      (await res.text().catch(() => "")).slice(0, 200));
+    return null;
+  }
   return res.json().catch(() => null);
 }
 
@@ -127,9 +162,9 @@ export async function POST(req: Request) {
   if (!code || !phone)
     return NextResponse.json({ ok: false, error: "Missing order code or phone." }, { status: 400 });
 
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const host = cleanEnv(process.env.SMTP_HOST).toLowerCase();
+  const user = cleanEnv(process.env.SMTP_USER);
+  const pass = cleanEnv(process.env.SMTP_PASS).replace(/\s+/g, "");
   if (!host || !user || !pass)
     return NextResponse.json({ ok: true, configured: false, sent: 0 });
 
@@ -153,24 +188,47 @@ export async function POST(req: Request) {
     adminEmails.push(settingsEmail);
 
   const customerEmail = (order.customer_email ?? "").trim().toLowerCase();
+  // Sender MUST be a Brevo-verified address. Never fall back to the SMTP
+  // login (…@smtp-brevo.com is not a sender and Brevo rejects it 553).
   const from =
-    process.env.SMTP_FROM || `JR Sportswear <${isEmail(settingsEmail) ? settingsEmail : user}>`;
-  const port = Number(process.env.SMTP_PORT || 587);
+    parseFrom(process.env.SMTP_FROM ?? "") ??
+    (isEmail(settingsEmail) ? { name: "JR Sportswear", address: settingsEmail } : null) ??
+    (isEmail(user) && !user.toLowerCase().endsWith("@smtp-brevo.com")
+      ? { name: "JR Sportswear", address: user.toLowerCase() }
+      : null);
+  if (!from) {
+    console.error("order-notify: no valid sender (set SMTP_FROM to a verified Brevo sender)");
+    return NextResponse.json({
+      ok: false, configured: true, sent: 0, failed: 0,
+      debug: { reason: "no_valid_sender", hint: "Set SMTP_FROM=JR Sportswear <verified-sender> in Vercel env." },
+    });
+  }
+  const port = Number(cleanEnv(process.env.SMTP_PORT)) || 587;
+  const configWarnings: string[] = [];
+  if (host.includes("brevo") && !user.toLowerCase().endsWith("@smtp-brevo.com"))
+    configWarnings.push("SMTP_USER should be the Brevo SMTP login (…@smtp-brevo.com), not the account email.");
+  if (pass.startsWith("xkeysib-"))
+    configWarnings.push("SMTP_PASS looks like a Brevo API key (xkeysib-…); SMTP needs an SMTP key instead.");
 
   const transporter = nodemailer.createTransport({
     host,
     port,
-    secure: port === 465,
+    secure: port === 465, // 587 = plain connect + STARTTLS upgrade
+    requireTLS: port !== 465, // Brevo refuses AUTH before STARTTLS
     auth: { user, pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+    tls: { servername: host },
   });
 
   let sent = 0;
-  const jobs: Promise<unknown>[] = [];
+  const jobs: { target: string; run: Promise<unknown> }[] = [];
   if (adminEmails.length)
-    jobs.push(
-      transporter
+    jobs.push({ target: "admin", run: transporter
         .sendMail({
           from,
+          envelope: { from: from.address, to: adminEmails },
           to: adminEmails.join(","),
           subject: `New order ${order.order_code} — ${taka(order.total)} (${order.payment_method})`,
           html: orderHtml(
@@ -179,13 +237,12 @@ export async function POST(req: Request) {
             "A customer just placed an order on the website. Call to confirm before dispatch."
           ),
         })
-        .then(() => sent++)
-    );
+        .then(() => sent++) });
   if (isEmail(customerEmail) && !adminEmails.includes(customerEmail))
-    jobs.push(
-      transporter
+    jobs.push({ target: "customer", run: transporter
         .sendMail({
           from,
+          envelope: { from: from.address, to: customerEmail },
           to: customerEmail,
           subject: `Your JR Sportswear order ${order.order_code} is placed`,
           html: orderHtml(
@@ -194,11 +251,19 @@ export async function POST(req: Request) {
             `Your order ${order.order_code} is placed. We will call ${order.phone} to confirm before dispatch.`
           ),
         })
-        .then(() => sent++)
-    );
+        .then(() => sent++) });
 
-  const results = await Promise.allSettled(jobs);
-  const failed = results.filter((r) => r.status === "rejected").length;
-  if (failed) console.error("order-notify: some emails failed", failed);
-  return NextResponse.json({ ok: failed === 0, configured: true, sent, failed });
+  const results = await Promise.allSettled(jobs.map((j) => j.run));
+  const errors = results.flatMap((r, i) =>
+    r.status === "rejected" ? [{ target: jobs[i].target, ...smtpError(r.reason) }] : []
+  );
+  const failed = errors.length;
+  if (failed) console.error("order-notify: emails failed", JSON.stringify(errors));
+  return NextResponse.json({
+    ok: failed === 0, configured: true, sent, failed,
+    ...(failed || configWarnings.length
+      ? { debug: { host, port, from: from.address, adminRecipients: adminEmails.length,
+                   customerRecipient: isEmail(customerEmail), configWarnings, errors } }
+      : {}),
+  });
 }
