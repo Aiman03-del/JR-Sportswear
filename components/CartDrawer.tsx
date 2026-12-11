@@ -56,7 +56,7 @@ export default function CartDrawer() {
                 </motion.button>
               </IconTip>
             </div>
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="scrollbar-theme flex-1 overflow-y-auto px-5 py-4">
               {cart.length === 0 ? (
                 <div className="py-16 text-center text-ink/50">
                   <ShoppingBag size={44} className="mx-auto mb-3 opacity-40" />

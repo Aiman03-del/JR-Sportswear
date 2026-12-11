@@ -112,7 +112,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
         </IconTip>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto bg-sand/60 px-4 py-4">
+      <div className="scrollbar-theme flex-1 space-y-3 overflow-y-auto bg-sand/60 px-4 py-4">
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${

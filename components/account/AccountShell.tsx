@@ -215,7 +215,7 @@ function AccountShell({ children }: { children: ReactNode }) {
 
       {/* Mobile / tablet tab bar */}
       <nav
-        className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden"
+        className="scrollbar-theme mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden"
         aria-label="Account"
       >
         {links.map(({ label, href, icon: Icon }) => {

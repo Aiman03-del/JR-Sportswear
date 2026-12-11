@@ -136,7 +136,7 @@ export default function AdminDashboardPage() {
           ) : (
             <>
               {/* Table on sm+ */}
-              <div className="hidden overflow-x-auto sm:block">
+              <div className="scrollbar-theme hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[540px] text-left text-sm">
                   <thead className="border-b border-black/[0.06] bg-sand/70 text-[11px] uppercase tracking-wider text-ink/45">
                     <tr>

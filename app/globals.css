@@ -8,6 +8,92 @@ body { @apply bg-sand text-ink antialiased; overflow-x: clip; max-width: 100%; }
 button { min-width: 0; }
 ::selection { background: #dd1c77; color: #fff; }
 
+/*
+ * Designed scrollbars (logo theme: black / cyan #22b8e6 / pink #dd1c77).
+ * Thin pill thumb, faintly visible at rest, brighter on hover/active —
+ * never the chunky default OS bar, and never hidden.
+ * `.scrollbar-theme` = light surfaces, `.scrollbar-dark` = black sidebar/drawers.
+ * The universal rules cover every scroll area (page, drawers, chat,
+ * dialogs, tables, dropdowns); the classes only retune the colours.
+ */
+/* Firefox (no ::-webkit-scrollbar): standard properties only.
+   Scoped so Chrome keeps the gradient webkit thumb below — when
+   scrollbar-color is set, Chrome ignores ::-webkit-scrollbar. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #a97e96 rgba(11, 11, 16, 0.07); /* thumb track */
+  }
+  .scrollbar-theme { scrollbar-color: #a97e96 rgba(11, 11, 16, 0.07); }
+  .scrollbar-dark { scrollbar-color: #4b5a68 #101016; }
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track {
+  background: rgba(11, 11, 16, 0.07);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(34, 184, 230, 0.55), rgba(221, 28, 119, 0.55))
+    padding-box;
+}
+*::-webkit-scrollbar-thumb:horizontal {
+  background:
+    linear-gradient(90deg, rgba(34, 184, 230, 0.55), rgba(221, 28, 119, 0.55))
+    padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background:
+    linear-gradient(180deg, rgba(34, 184, 230, 0.9), rgba(221, 28, 119, 0.9))
+    padding-box;
+}
+*::-webkit-scrollbar-thumb:horizontal:hover {
+  background:
+    linear-gradient(90deg, rgba(34, 184, 230, 0.9), rgba(221, 28, 119, 0.9))
+    padding-box;
+}
+*::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #22b8e6, #dd1c77) padding-box;
+}
+*::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* Page scrollbar: a touch wider so it is easy to grab. */
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track { background: #14141c; border-radius: 0; }
+html::-webkit-scrollbar-thumb { border-width: 3px; }
+
+/* Light scroll areas (chat messages, cart drawer, dialogs, tables)
+   use the universal rules above; .scrollbar-theme marks them in markup. */
+
+/*
+ * Black surfaces (admin sidebar + mobile drawer, bg #050507):
+ * track is black but a shade lighter than the sidebar so the rail is
+ * just visible; thumb is the muted cyan→pink gradient, brighter on hover.
+ */
+.scrollbar-dark::-webkit-scrollbar { width: 10px; height: 10px; }
+.scrollbar-dark::-webkit-scrollbar-track {
+  background: #101016;
+  border-radius: 999px;
+}
+.scrollbar-dark::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(34, 184, 230, 0.45), rgba(221, 28, 119, 0.45))
+    padding-box;
+}
+.scrollbar-dark::-webkit-scrollbar-thumb:hover {
+  background:
+    linear-gradient(180deg, rgba(34, 184, 230, 0.85), rgba(221, 28, 119, 0.85))
+    padding-box;
+}
+.scrollbar-dark::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #22b8e6, #dd1c77) padding-box;
+}
+
 /* Announcement / trust marquee */
 @keyframes marquee {
   from { transform: translateX(0); }

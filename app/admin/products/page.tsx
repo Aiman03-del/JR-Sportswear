@@ -194,7 +194,7 @@ function ProductsInner() {
         ) : (
           <>
             {/* Table on md+ */}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="scrollbar-theme hidden overflow-x-auto md:block">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-black/[0.06] bg-sand/70 text-[11px] uppercase tracking-wider text-ink/45">
                   <tr>

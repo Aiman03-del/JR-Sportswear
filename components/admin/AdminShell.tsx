@@ -236,7 +236,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
       </div>
 
       {/* Nav */}
-      <nav className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4" aria-label="Admin">
+      <nav className="scrollbar-dark min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4" aria-label="Admin">
         <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Menu</p>
         <ul className="space-y-1">
           {NAV.filter((n) => isAdmin || !n.adminOnly).map(({ label, href, icon: Icon }) => {
@@ -410,7 +410,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
         </header>
 
         {/* Content — scrolls separately from the sidebar */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div className="scrollbar-theme min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         <main className="mx-auto w-full min-w-0 max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           {!isSupabaseConfigured && (
             <div className="mb-6 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm leading-relaxed text-amber-900 shadow-card">
