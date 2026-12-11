@@ -14,6 +14,8 @@ import { parseAiSuggestion, type AiProductSuggestion } from "@/lib/ai-parse";
 // unavailable on the key's tier, the next one is tried.
 const MODELS = [
   process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  "gemini-flash-latest",
+  "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
 ].filter((m, i, a) => a.indexOf(m) === i);
 
@@ -90,7 +92,7 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
                 // Gemini 2.5 "thinking" can eat the output budget and
                 // truncate the JSON (empty description). Turn it off;
                 // 2.0 models reject this field, so only send it there.
-                ...(model.includes("2.5")
+                ...(model.includes("2.5") || model.includes("flash-latest")
                   ? { thinkingConfig: { thinkingBudget: 0 } }
                   : {}),
               },
@@ -106,7 +108,7 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
           res.status === 429
             ? "Today's free AI quota is used up — please try again later."
             : `AI request failed (${res.status}). ${detail.slice(0, 160)}`;
-        if (res.status === 404) continue; // model not on this tier, try next
+        if ([404,429,500,502,503].includes(res.status) || /RESOURCE_EXHAUSTED|quota/i.test(detail)) continue; // quota/model/transient: next model
         break;
       }
       const data = await res.json();

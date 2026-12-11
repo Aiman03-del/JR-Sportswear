@@ -89,7 +89,7 @@ async function geminiJson(
                 temperature: 0.3,
                 responseMimeType: "application/json",
                 maxOutputTokens: 2048,
-                ...(model.includes("2.5")
+                ...(model.includes("2.5") || model.includes("flash-latest")
                   ? { thinkingConfig: { thinkingBudget: 0 } }
                   : {}),
               },
@@ -100,7 +100,10 @@ async function geminiJson(
         clearTimeout(timer);
       }
       if (!res.ok) {
-        if (res.status === 404 || res.status === 429) continue;
+        // Quota (429), unknown model (404) and transient 5xx: try next model.
+        if ([404,429,500,502,503].includes(res.status)) continue;
+        const detail = await res.text().catch(()=>"");
+        if (/RESOURCE_EXHAUSTED|quota/i.test(detail)) continue;
         return null;
       }
       const data = await res.json();
