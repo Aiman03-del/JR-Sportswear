@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays, ChevronDown, Loader2, Mail, MapPin, Phone, Search, SearchX, ShoppingBag, Trash2, User, Wallet,
+  CalendarDays, ChevronDown, ExternalLink, Loader2, Mail, MapPin, Phone, Save, Search, SearchX, ShoppingBag, Trash2, Truck, User, Wallet,
 } from "../../../components/icons";
 import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from "@/lib/types";
-import { deleteOrder, fetchOrdersPage, updateOrderStatus } from "@/lib/api";
+import { deleteOrder, fetchOrdersPage, updateOrderCourier, updateOrderStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -84,6 +84,30 @@ export default function AdminOrdersPage() {
       toast.error("Delete failed", { description: msg });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const [courierDrafts, setCourierDrafts] = useState<Record<string, { courierName: string; trackingId: string; trackingUrl: string }>>({});
+  const [savingCourier, setSavingCourier] = useState<string | null>(null);
+  const courierOf = (o: Order) =>
+    courierDrafts[o.id] ?? {
+      courierName: o.courierName ?? "",
+      trackingId: o.trackingId ?? "",
+      trackingUrl: o.trackingUrl ?? "",
+    };
+  const saveCourier = async (o: Order) => {
+    if (savingCourier) return;
+    setSavingCourier(o.id);
+    try {
+      const draft = courierOf(o);
+      await updateOrderCourier(o.id, draft);
+      setOrders((prev) => prev.map((x) => (x.id === o.id ? { ...x, ...draft } : x)));
+      toast.success("Courier tracking saved", { description: o.code });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not save courier tracking.";
+      toast.error("Save failed", { description: msg });
+    } finally {
+      setSavingCourier(null);
     }
   };
 
@@ -319,12 +343,63 @@ export default function AdminOrdersPage() {
                       <p className="flex justify-between gap-4 text-ink/60">
                         <span>Subtotal</span><span>{taka(o.subtotal)}</span>
                       </p>
+                      {(o.discount ?? 0) > 0 && (
+                        <p className="flex justify-between gap-4 font-semibold text-green-700">
+                          <span>Coupon {o.couponCode}</span><span>-{taka(o.discount ?? 0)}</span>
+                        </p>
+                      )}
                       <p className="flex justify-between gap-4 text-ink/60">
                         <span>Delivery</span><span>{taka(o.deliveryCharge)}</span>
                       </p>
                       <p className="flex justify-between gap-4 border-t border-black/10 pt-2 font-extrabold text-brand">
                         <span>Total</span><span>{taka(o.total)}</span>
                       </p>
+                    </div>
+                  )}
+                  {open && (
+                    <div className="mt-3 rounded-xl border border-black/[0.06] bg-white px-4 py-3.5">
+                      <p className="flex items-center gap-2 text-sm font-bold">
+                        <Truck size={16} className="text-brand" aria-hidden /> Courier tracking
+                        {o.trackingUrl && (
+                          <a href={o.trackingUrl} target="_blank" rel="noreferrer"
+                            className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
+                            Open tracking <ExternalLink size={12} aria-hidden />
+                          </a>
+                        )}
+                      </p>
+                      <div className="mt-3 grid gap-2.5 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
+                        <input
+                          value={courierOf(o).courierName}
+                          onChange={(e) => setCourierDrafts((d) => ({ ...d, [o.id]: { ...courierOf(o), courierName: e.target.value } }))}
+                          placeholder="Courier name (e.g. Pathao)" aria-label={`Courier name for ${o.code}`}
+                          className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm outline-none focus:border-brand"
+                        />
+                        <input
+                          value={courierOf(o).trackingId}
+                          onChange={(e) => setCourierDrafts((d) => ({ ...d, [o.id]: { ...courierOf(o), trackingId: e.target.value } }))}
+                          placeholder="Tracking ID" aria-label={`Tracking ID for ${o.code}`}
+                          className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm outline-none focus:border-brand"
+                        />
+                        <input
+                          value={courierOf(o).trackingUrl}
+                          onChange={(e) => setCourierDrafts((d) => ({ ...d, [o.id]: { ...courierOf(o), trackingUrl: e.target.value } }))}
+                          placeholder="Tracking URL (https://…)" aria-label={`Tracking URL for ${o.code}`}
+                          className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm outline-none focus:border-brand"
+                        />
+                        <IconTip label="Save courier tracking">
+                          <button
+                            type="button" onClick={() => saveCourier(o)}
+                            disabled={savingCourier === o.id}
+                            aria-label={`Save courier tracking for ${o.code}`}
+                            className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg bg-brand text-white transition hover:bg-brand-dark disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+                          >
+                            {savingCourier === o.id
+                              ? <Loader2 size={16} className="animate-spin" aria-hidden />
+                              : <Save size={16} aria-hidden />}
+                          </button>
+                        </IconTip>
+                      </div>
+                      <p className="mt-2 text-xs text-ink/50">Customers see this on the Track Order page and in My Orders.</p>
                     </div>
                   )}
                 </div>

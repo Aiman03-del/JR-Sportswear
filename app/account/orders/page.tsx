@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { AlertTriangle, CalendarDays, PackageSearch, ShoppingBag, Truck, Wallet } from "../../../components/icons";
+import { AlertTriangle, CalendarDays, ExternalLink, PackageSearch, ShoppingBag, Truck, Wallet } from "../../../components/icons";
 import { useAuth } from "@/lib/auth";
 import { fetchMyOrders } from "@/lib/api";
 import { taka, type Order } from "@/lib/types";
@@ -145,6 +145,12 @@ export default function MyOrdersPage() {
                       <span className="shrink-0 font-bold text-ink">{taka(it.price * it.qty)}</span>
                     </p>
                   ))}
+                  {(o.discount ?? 0) > 0 && (
+                    <p className="flex justify-between font-semibold text-green-700">
+                      <span>Coupon {o.couponCode}</span>
+                      <span>-{taka(o.discount ?? 0)}</span>
+                    </p>
+                  )}
                   <p className="flex justify-between text-ink/55">
                     <span>Delivery</span>
                     <span>{taka(o.deliveryCharge)}</span>
@@ -155,6 +161,21 @@ export default function MyOrdersPage() {
                   </p>
                 </div>
 
+                {(o.courierName || o.trackingId || o.trackingUrl) && (
+                  <div className="mt-4 rounded-xl bg-cyan-light px-4 py-3 text-sm">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold">
+                      <Truck size={15} aria-hidden />
+                      {o.courierName || "Courier"}
+                      {o.trackingId && <span className="font-semibold text-ink/65">· {o.trackingId}</span>}
+                      {o.trackingUrl && (
+                        <a href={o.trackingUrl} target="_blank" rel="noreferrer"
+                          className="ml-auto inline-flex items-center gap-1 font-bold text-brand hover:underline">
+                          Track <ExternalLink size={12} aria-hidden />
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                )}
                 <div className="mt-4 flex justify-end">
                   <Link
                     href={`/track?code=${encodeURIComponent(o.code)}`}

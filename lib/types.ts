@@ -82,8 +82,13 @@ export interface Order {
   payment: "Cash on Delivery" | "bKash";
   items: OrderItem[];
   subtotal: number;
+  discount?: number;
+  couponCode?: string | null;
   deliveryCharge: number;
   total: number;
+  courierName?: string | null;
+  trackingId?: string | null;
+  trackingUrl?: string | null;
   status: OrderStatus;
   date: string;
 }
@@ -121,4 +126,17 @@ export interface ProductReview {
   comment: string;
   status: ReviewStatus;
   createdAt: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  type: "percent" | "fixed";
+  value: number;
+  minOrder: number;
+  maxUses: number | null;
+  usedCount: number;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt?: string;
 }

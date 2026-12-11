@@ -1,6 +1,6 @@
 import { getSupabase, SUPABASE_NOT_CONFIGURED } from "./supabase";
 import { isImageKitConfigured, uploadToImageKit } from "./imagekit";
-import { slugify, type Order, type OrderStatus, type Product } from "./types";
+import { slugify, type CartItem, type Coupon, type Order, type OrderStatus, type Product } from "./types";
 import { site } from "./site";
 
 // ---------------------------------------------------------------------------
@@ -37,8 +37,13 @@ interface OrderRow {
   area: string | null;
   items: Order["items"];
   subtotal: number;
+  discount?: number | null;
+  coupon_code?: string | null;
   delivery_charge: number;
   total: number;
+  courier_name?: string | null;
+  tracking_id?: string | null;
+  tracking_url?: string | null;
   payment_method: string;
   status: OrderStatus;
   created_at: string;
@@ -74,8 +79,13 @@ const toOrder = (r: OrderRow): Order => ({
   payment: r.payment_method === "bKash" ? "bKash" : "Cash on Delivery",
   items: Array.isArray(r.items) ? r.items : [],
   subtotal: r.subtotal,
+  discount: r.discount ?? 0,
+  couponCode: r.coupon_code ?? null,
   deliveryCharge: r.delivery_charge,
   total: r.total,
+  courierName: r.courier_name ?? null,
+  trackingId: r.tracking_id ?? null,
+  trackingUrl: r.tracking_url ?? null,
   status: r.status,
   date: (r.created_at ?? "").slice(0, 10),
 });
@@ -359,6 +369,8 @@ export interface NewOrder {
   payment: Order["payment"];
   items: Order["items"];
   subtotal: number;
+  discount?: number;
+  couponCode?: string | null;
   deliveryCharge: number;
   total: number;
 }
@@ -371,9 +383,11 @@ const makeOrderCode = () => "JR-" + Math.floor(100000 + Math.random() * 900000);
  *  here, so the returned order is built from the input. */
 export async function createOrder(input: NewOrder): Promise<Order> {
   const sb = requireSupabase();
+  const discount = Math.max(0, Math.round(input.discount ?? 0));
+  const couponCode = input.couponCode?.trim().toUpperCase() || null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = makeOrderCode();
-    const { error } = await sb.from("orders").insert({
+    const payload: Record<string, unknown> = {
       order_code: code,
       user_id: input.userId ?? null,
       customer_email: input.email?.trim().toLowerCase() || null,
@@ -383,13 +397,25 @@ export async function createOrder(input: NewOrder): Promise<Order> {
       area: input.area,
       items: input.items,
       subtotal: input.subtotal,
+      discount,
+      coupon_code: couponCode,
       delivery_charge: input.deliveryCharge,
       total: input.total,
       payment_method: input.payment,
       status: "pending",
-    });
+    };
+    let { error } = await sb.from("orders").insert(payload);
+    // Until supabase/delta-2026-12-11.sql is run, discount/coupon_code may
+    // not exist. Without a coupon, retry without them so checkout keeps
+    // working; with a coupon, fail loudly instead of charging full price.
+    if (error && isMissingColumn(error, "discount|coupon_code")) {
+      if (couponCode)
+        throw new Error("Coupon codes are not set up in the database yet. Remove the coupon or contact the shop.");
+      const { discount: _d, coupon_code: _c, ...rest } = payload;
+      ({ error } = await sb.from("orders").insert(rest));
+    }
     if (!error) {
-      return {
+      const order: Order = {
         id: code,
         code,
         userId: input.userId ?? null,
@@ -401,17 +427,43 @@ export async function createOrder(input: NewOrder): Promise<Order> {
         payment: input.payment,
         items: input.items,
         subtotal: input.subtotal,
+        discount,
+        couponCode,
         deliveryCharge: input.deliveryCharge,
         total: input.total,
         status: "pending",
         date: new Date().toISOString().slice(0, 10),
       };
+      notifyOrderEmail(order);
+      return order;
     }
     // 23505 = unique violation on order_code: retry with a fresh code.
     if (error.code !== "23505") throw new Error(error.message);
   }
   throw new Error("Could not place the order. Please try again.");
 }
+
+/** Fire-and-forget order email (admin + customer). The server route
+ *  re-reads the real order from Supabase and no-ops when SMTP env vars
+ *  are not configured, so this never blocks or breaks checkout. */
+export function notifyOrderEmail(order: Pick<Order, "code" | "phone">): void {
+  try {
+    fetch("/api/order-notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: order.code, phone: order.phone }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+const isMissingColumn = (
+  e: { code?: string; message?: string } | null,
+  cols: string
+) =>
+  Boolean(e && (e.code === "PGRST204" || e.code === "42703" ||
+    new RegExp(cols).test(e.message ?? "") &&
+      /column|schema cache/i.test(e.message ?? "")));
 
 /** Guest order tracking via the track_order RPC (security definer):
  *  returns one order only when BOTH code and phone match, so the orders
@@ -884,4 +936,139 @@ export async function deleteFaq(id: string) {
   const sb = requireSupabase();
   const { error } = await sb.from("faqs").delete().eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+// ------------------------------------------------- coupons / courier / sync
+export interface CouponValidation {
+  ok: boolean;
+  code?: string;
+  type?: "percent" | "fixed";
+  value?: number;
+  discount: number;
+  error?: string;
+}
+
+/** Validate a coupon at checkout via the validate_coupon RPC (the
+ *  coupons table itself is team-read only). The DB trigger recomputes
+ *  the discount on insert, so this is display-only. */
+export async function validateCoupon(code: string, subtotal: number): Promise<CouponValidation> {
+  const sb = requireSupabase();
+  const { data, error } = await sb.rpc("validate_coupon", {
+    p_code: code.trim().toUpperCase(),
+    p_subtotal: Math.round(subtotal),
+  });
+  if (error) {
+    if (/validate_coupon|does not exist|schema cache/i.test(error.message))
+      return { ok: false, discount: 0, error: "Coupon codes are not set up yet. Please contact the shop." };
+    throw new Error(error.message);
+  }
+  const r = (data ?? {}) as Partial<CouponValidation>;
+  return { ok: Boolean(r.ok), code: r.code, type: r.type, value: r.value,
+           discount: r.discount ?? 0, error: r.error };
+}
+
+interface CouponRow {
+  id: string; code: string; type: string; value: number; min_order: number;
+  max_uses: number | null; used_count: number; expires_at: string | null;
+  is_active: boolean; created_at: string;
+}
+const toCoupon = (r: CouponRow): Coupon => ({
+  id: r.id, code: r.code, type: r.type === "fixed" ? "fixed" : "percent",
+  value: r.value, minOrder: r.min_order ?? 0, maxUses: r.max_uses ?? null,
+  usedCount: r.used_count ?? 0, expiresAt: r.expires_at ?? null,
+  isActive: r.is_active !== false, createdAt: r.created_at,
+});
+
+/** Admin/staff coupon list. available=false until the delta SQL is run. */
+export async function getCoupons(): Promise<{ rows: Coupon[]; available: boolean }> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], available: false };
+  const { data, error } = await sb.from("coupons").select("*")
+    .order("created_at", { ascending: false });
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], available: false };
+    throw new Error(error.message);
+  }
+  return { rows: (data as CouponRow[]).map(toCoupon), available: true };
+}
+
+export async function saveCoupon(c: Omit<Coupon, "id" | "usedCount" | "createdAt"> & { id?: string }) {
+  const sb = requireSupabase();
+  const row = {
+    code: c.code.trim().toUpperCase(),
+    type: c.type,
+    value: c.type === "percent"
+      ? Math.min(100, Math.max(1, Math.round(c.value)))
+      : Math.max(1, Math.round(c.value)),
+    min_order: Math.max(0, Math.round(c.minOrder)),
+    max_uses: c.maxUses ? Math.max(1, Math.round(c.maxUses)) : null,
+    expires_at: c.expiresAt || null,
+    is_active: c.isActive,
+  };
+  const { error } = c.id
+    ? await sb.from("coupons").update(row).eq("id", c.id)
+    : await sb.from("coupons").insert(row);
+  if (error) {
+    if (error.code === "23505") throw new Error("A coupon with this code already exists.");
+    throw new Error(error.message);
+  }
+}
+
+export async function deleteCoupon(id: string) {
+  const sb = requireSupabase();
+  const { data, error } = await sb.from("coupons").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Coupon was not deleted — only an admin can delete coupons.");
+}
+
+/** Courier tracking fields on an order (team; RLS orders update). */
+export async function updateOrderCourier(
+  id: string,
+  courier: { courierName: string; trackingId: string; trackingUrl: string }
+): Promise<void> {
+  const sb = requireSupabase();
+  const url = courier.trackingUrl.trim();
+  if (url && !/^https?:\/\//i.test(url))
+    throw new Error("Tracking URL must start with http:// or https://");
+  const { data, error } = await sb.from("orders").update({
+    courier_name: courier.courierName.trim() || null,
+    tracking_id: courier.trackingId.trim() || null,
+    tracking_url: url || null,
+  }).eq("id", id).select("id");
+  if (error) {
+    if (isMissingColumn(error, "courier_name|tracking_id|tracking_url"))
+      throw new Error("Courier fields are not set up in the database yet (run supabase/delta-2026-12-11.sql).");
+    throw new Error(error.message);
+  }
+  if (!data?.length) throw new Error("Tracking was not saved — check your team access.");
+}
+
+/** Account cart/wishlist sync (user_carts, own-row RLS). Null = none yet
+ *  or table not created; callers keep using localStorage either way. */
+export async function fetchUserCart(
+  userId: string
+): Promise<{ cart: CartItem[]; wishlist: string[] } | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.from("user_carts")
+      .select("cart, wishlist").eq("user_id", userId).maybeSingle();
+    if (error || !data) return null;
+    return {
+      cart: Array.isArray(data.cart) ? (data.cart as CartItem[]) : [],
+      wishlist: Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [],
+    };
+  } catch { return null; }
+}
+
+export async function saveUserCart(
+  userId: string, cart: CartItem[], wishlist: string[]
+): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) return;
+  try {
+    await sb.from("user_carts").upsert({
+      user_id: userId, cart, wishlist, updated_at: new Date().toISOString(),
+    });
+  } catch {}
 }

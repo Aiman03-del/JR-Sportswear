@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PackageSearch } from "../../components/icons";
+import { ExternalLink, PackageSearch, Truck } from "../../components/icons";
 import { taka, statusLabel, type Order } from "@/lib/types";
 import { trackOrder } from "@/lib/api";
 import { toast } from "sonner";
@@ -105,6 +105,11 @@ function Tracker() {
                 <span className="font-semibold">{taka(it.price * it.qty)}</span>
               </p>
             ))}
+            {(order.discount ?? 0) > 0 && (
+              <p className="flex justify-between font-semibold text-green-700">
+                <span>Coupon {order.couponCode}</span><span>-{taka(order.discount ?? 0)}</span>
+              </p>
+            )}
             <p className="flex justify-between text-ink/60">
               <span>Delivery</span><span>{taka(order.deliveryCharge)}</span>
             </p>
@@ -112,6 +117,25 @@ function Tracker() {
               <span>Total ({order.payment})</span><span>{taka(order.total)}</span>
             </p>
           </div>
+
+          {(order.courierName || order.trackingId || order.trackingUrl) && (
+            <div className="mt-6 rounded-xl bg-cyan-light px-4 py-3.5 text-sm">
+              <p className="flex items-center gap-2 font-bold">
+                <Truck size={16} aria-hidden /> Courier tracking
+              </p>
+              <p className="mt-1 text-ink/70">
+                {order.courierName && <>{order.courierName}</>}
+                {order.courierName && order.trackingId && " · "}
+                {order.trackingId && <>Tracking ID: <b>{order.trackingId}</b></>}
+              </p>
+              {order.trackingUrl && (
+                <a href={order.trackingUrl} target="_blank" rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 font-bold text-brand hover:underline">
+                  Track on courier site <ExternalLink size={13} aria-hidden />
+                </a>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,12 +1,14 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import type { CartItem, Product } from "./types";
-import { fetchProducts } from "./api";
+import { fetchProducts, fetchUserCart, saveUserCart } from "./api";
+import { useAuth } from "./auth";
 import { isSupabaseConfigured } from "./supabase";
 import { toast } from "sonner";
 
-// Products come from Supabase (lib/api.ts). Cart + wishlist are the
-// visitor's own selections, so they stay in localStorage (jr-* keys).
+// Products come from Supabase (lib/api.ts). Cart + wishlist live in
+// localStorage (jr-* keys) for guests; when logged in they also sync to
+// the account (user_carts) so they follow the customer across devices.
 // No demo/seed data anywhere: empty database = empty shop.
 interface Shop {
   products: Product[];
@@ -38,7 +40,21 @@ function load<T>(key: string, fallback: T): T {
   } catch { return fallback; }
 }
 
+const cartKey = (c: CartItem) => `${c.productId}|${c.size}`;
+function mergeCart(local: CartItem[], remote: CartItem[]): CartItem[] {
+  const byKey = new Map<string, CartItem>();
+  for (const c of remote) if (c && c.productId) byKey.set(cartKey(c), c);
+  for (const c of local) {
+    if (!c || !c.productId) continue;
+    const existing = byKey.get(cartKey(c));
+    // Max qty (not sum) so re-login on the same device never doubles.
+    byKey.set(cartKey(c), existing ? { ...existing, qty: Math.max(existing.qty, c.qty) } : c);
+  }
+  return Array.from(byKey.values());
+}
+
 export function ShopProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState("");
@@ -90,6 +106,42 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, [products, productsLoading, ready]);
+
+  // Account sync: on login, merge local guest cart/wishlist with the
+  // saved account copy (union; max qty per line), then keep saving
+  // changes back (debounced). Guests keep using localStorage only.
+  const syncedForRef = useRef<string | null>(null);
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+  const wishlistRef = useRef(wishlist);
+  wishlistRef.current = wishlist;
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!user) { syncedForRef.current = null; return; }
+    if (syncedForRef.current === user.id) return;
+    let live = true;
+    fetchUserCart(user.id).then((remote) => {
+      if (!live) return;
+      const mergedCart = mergeCart(cartRef.current, remote?.cart ?? []);
+      const mergedWishlist = Array.from(new Set([...(remote?.wishlist ?? []), ...wishlistRef.current]));
+      setCart(mergedCart);
+      setWishlist(mergedWishlist);
+      try {
+        localStorage.setItem("jr-cart", JSON.stringify(mergedCart));
+        localStorage.setItem("jr-wishlist", JSON.stringify(mergedWishlist));
+      } catch {}
+      syncedForRef.current = user.id;
+      saveUserCart(user.id, mergedCart, mergedWishlist);
+    });
+    return () => { live = false; };
+  }, [user, ready]);
+
+  useEffect(() => {
+    if (!user || syncedForRef.current !== user.id) return;
+    const t = setTimeout(() => saveUserCart(user.id, cart, wishlist), 800);
+    return () => clearTimeout(t);
+  }, [cart, wishlist, user]);
 
   const persist = <T,>(key: string, v: T, set: (v: T) => void) => {
     set(v);

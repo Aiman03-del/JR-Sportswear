@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
 import { imgSrc, onImgError } from "@/lib/img-fallback";
-import { createOrder, getMyProfile } from "@/lib/api";
+import { createOrder, getMyProfile, validateCoupon, type CouponValidation } from "@/lib/api";
+import { Tag, X } from "../../components/icons";
+import { IconTip } from "@/components/ui/tooltip";
 import { useAuth, userDisplayName } from "@/lib/auth";
 import { toast } from "sonner";
 import { useSiteSettings } from "@/lib/settings";
@@ -36,7 +38,52 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const { settings } = useSiteSettings();
   const delivery = form.area === "inside" ? settings.deliveryInsideDhaka : settings.deliveryOutsideDhaka;
-  const total = cartTotal + delivery;
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<CouponValidation | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const discount = coupon?.ok ? Math.min(coupon.discount, cartTotal) : 0;
+  const total = Math.max(0, cartTotal - discount) + delivery;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code || couponBusy) return;
+    setCouponBusy(true);
+    try {
+      const res = await validateCoupon(code, cartTotal);
+      if (res.ok) {
+        setCoupon(res);
+        toast.success("Coupon applied", { description: `${res.code} — you save ${taka(res.discount)}.` });
+      } else {
+        setCoupon(null);
+        toast.error("Coupon not applied", { description: res.error || "This coupon code is not valid." });
+      }
+    } catch (err) {
+      toast.error("Coupon check failed", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  // Cart changed after applying: re-validate (percent/min-order may change).
+  useEffect(() => {
+    if (!coupon?.ok || !coupon.code) return;
+    let live = true;
+    validateCoupon(coupon.code, cartTotal)
+      .then((res) => {
+        if (!live) return;
+        if (res.ok) setCoupon(res);
+        else {
+          setCoupon(null);
+          setCouponInput("");
+          toast.error("Coupon removed", { description: res.error || "Coupon no longer applies to this cart." });
+        }
+      })
+      .catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartTotal]);
 
   const set = (k: string, v: string) => setForm({ ...form, [k]: v });
 
@@ -64,6 +111,8 @@ export default function CheckoutPage() {
           return { productId: p.id, name: p.name, size: c.size, qty: c.qty, price: p.price };
         }),
         subtotal: cartTotal,
+        discount,
+        couponCode: coupon?.ok ? coupon.code ?? null : null,
         deliveryCharge: delivery,
         total,
       });
@@ -175,8 +224,50 @@ export default function CheckoutPage() {
               );
             })}
           </div>
-          <div className="mt-5 space-y-1.5 border-t pt-4 text-sm">
+          <div className="mt-5 border-t pt-4">
+            {coupon?.ok ? (
+              <p className="flex items-center gap-2 rounded-xl bg-green-50 px-3.5 py-2.5 text-sm font-semibold text-green-800">
+                <Tag size={15} aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{coupon.code} applied — save {taka(discount)}</span>
+                <IconTip label="Remove coupon">
+                  <button
+                    type="button" aria-label="Remove coupon"
+                    onClick={() => { setCoupon(null); setCouponInput(""); }}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-green-800 transition hover:bg-green-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200"
+                  >
+                    <X size={15} aria-hidden />
+                  </button>
+                </IconTip>
+              </p>
+            ) : (
+              <div className="flex gap-2">
+                <label className="relative min-w-0 flex-1">
+                  <Tag size={15} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
+                  <input
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } }}
+                    placeholder="Coupon code"
+                    aria-label="Coupon code"
+                    className="w-full rounded-lg border border-black/15 bg-white py-2.5 pl-9 pr-3 text-sm font-semibold uppercase tracking-wide outline-none focus:border-brand"
+                  />
+                </label>
+                <button
+                  type="button" onClick={applyCoupon} disabled={couponBusy || !couponInput.trim()}
+                  className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {couponBusy ? "Checking…" : "Apply"}
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="mt-4 space-y-1.5 text-sm">
             <p className="flex justify-between"><span>Subtotal</span><span>{taka(cartTotal)}</span></p>
+            {discount > 0 && (
+              <p className="flex justify-between font-semibold text-green-700">
+                <span>Coupon {coupon?.code}</span><span>-{taka(discount)}</span>
+              </p>
+            )}
             <p className="flex justify-between"><span>Delivery</span><span>{taka(delivery)}</span></p>
             <p className="flex justify-between text-lg font-extrabold text-brand"><span>Total</span><span>{taka(total)}</span></p>
           </div>

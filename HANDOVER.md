@@ -53,6 +53,9 @@ Vercel প্রজেক্ট → **Settings → Environment Variables**-এ �
 | `IMAGEKIT_PRIVATE_KEY` | ImageKit Dashboard → Developer options → API keys → **Private key** | 🔒 **গোপন** — শুধু সার্ভারে থাকে, কখনো শেয়ার করবেন না |
 | `GEMINI_API_KEY` (ঐচ্ছিক) | aistudio.google.com/apikey → Create API key | 🔒 **গোপন** |
 | `GEMINI_MODEL` (ঐচ্ছিক) | সাধারণত লাগে না; ডিফল্ট `gemini-2.5-flash` | না |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` (ঐচ্ছিক) | অর্ডার হলে admin + customer-কে email পাঠানোর জন্য। Brevo free SMTP: host `smtp-relay.brevo.com`, port `587`, user = Brevo SMTP login, pass = Brevo SMTP key | 🔒 **গোপন** (pass) |
+| `SMTP_FROM` (ঐচ্ছিক) | অর্ডার email-এর sender, যেমন `JR Sportswear <verified-sender@example.com>` — Brevo-তে verified sender হতে হবে | না |
+| `ORDER_NOTIFY_EMAIL` (ঐচ্ছিক) | admin অর্ডার email কোথায় যাবে (comma দিয়ে একাধিক)। না দিলে admin email + Settings-এর store email-এ যাবে | না |
 
 মনে রাখুন: `NEXT_PUBLIC_` দিয়ে শুরু হওয়াগুলো ব্রাউজারে যায়, তাই সেগুলোতে
 কখনো গোপন key বসাবেন না। ImageKit-এর env না বসালে ছবি Supabase Storage-এ
@@ -193,3 +196,25 @@ manage করতে পারবে, কাউকে block করা যাব�
   Panel" দেখবে। যাকে যোগ করবেন তাকে ওই email দিয়েই login করতে হবে।
 - **FAQ**: delivery/payment/contact উত্তর Settings থেকে auto; নিজের
   প্রশ্ন-উত্তর `/admin/faqs` থেকে যোগ করা যায়।
+
+
+## নতুন ফিচার (2026-12-11 delta)
+
+- **ডাটাবেস আপডেট:** পুরনো সাইটে `supabase/delta-2026-12-11.sql` ফাইলটা
+  Supabase SQL Editor-এ একবার Run করুন (নতুন সাইটে পুরো `schema.sql`
+  চালালেই হবে, delta ওর ভেতরেও আছে)। এতে coupons, courier tracking,
+  account cart sync চালু হবে। না চালালে বাকি সাইট চলবে, শুধু এই
+  ফিচারগুলো কাজ করবে না।
+- **Order email:** উপরের SMTP env বসালে প্রতিটা অর্ডারে admin + customer
+  (email দিলে) দুজনেই email পাবে। **SMS নেই** — SMS gateway পেইড সার্ভিস,
+  ফ্রি নয় বলে যোগ করা হয়নি।
+- **Coupon:** Admin → Coupons থেকে code বানান (percent/fixed, minimum
+  order, max uses, expiry)। Staff শুধু দেখতে পারবে, admin বদলাতে পারবে।
+  Discount ডাটাবেস নিজে হিসাব করে, তাই কেউ ভুয়া discount বসাতে পারবে না।
+- **Low stock alert:** Dashboard-এ ৫ বা তার কম stock-এর product দেখাবে।
+- **Cart/wishlist sync:** লগইন করা customer-এর cart/wishlist account-এ
+  save হয়, অন্য device-এও পাওয়া যায়। Guest-দেরটা browser-এই থাকে।
+- **Courier tracking:** Admin → Orders → order খুলে courier name, tracking
+  ID, tracking URL বসান; customer Track Order আর My Orders-এ দেখবে।
+- **Sales report:** Dashboard-এ শেষ ১৪ দিনের sales graph + top products
+  (শুধু admin দেখবে)।

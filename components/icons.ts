@@ -83,6 +83,9 @@ export {
   FiArrowDown as ArrowDown,
   FiMaximize2 as Maximize,
   FiRepeat as Repeat,
+  FiTag as Tag,
+  FiPercent as Percent,
+  FiBarChart2 as BarChart,
 } from "react-icons/fi";
 
 export { FaCrown as CrownIcon } from "react-icons/fa6";
