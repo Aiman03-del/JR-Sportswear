@@ -147,7 +147,7 @@ Assistant:`;
           }),
         }
       );
-      if (!res.ok) { if (res.status === 404) continue; break; }
+      if (!res.ok) { if (res.status === 404) continue; return NextResponse.json({ reply: fallback(message, ctx), ai: false, aiError: res.status }); }
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
       if (text) return NextResponse.json({ reply: text.slice(0, 1500), ai: true });
