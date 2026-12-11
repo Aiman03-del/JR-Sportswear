@@ -243,6 +243,8 @@ export default function AdminCouponsPage() {
                     {c.minOrder > 0 ? ` · min ${taka(c.minOrder)}` : ""}
                     {` · used ${c.usedCount}${c.maxUses ? `/${c.maxUses}` : ""}`}
                     {c.expiresAt ? ` · expires ${c.expiresAt.slice(0, 10)}` : ""}
+                    {c.ownerEmail ? ` · personal: ${c.ownerEmail}` : ""}
+                    {c.source ? ` · ${c.source.replace("_", " ")}` : ""}
                   </span>
                 </span>
                 <span

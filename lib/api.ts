@@ -951,11 +951,17 @@ export interface CouponValidation {
 /** Validate a coupon at checkout via the validate_coupon RPC (the
  *  coupons table itself is team-read only). The DB trigger recomputes
  *  the discount on insert, so this is display-only. */
-export async function validateCoupon(code: string, subtotal: number): Promise<CouponValidation> {
+export async function validateCoupon(
+  code: string,
+  subtotal: number,
+  email?: string | null
+): Promise<CouponValidation> {
   const sb = requireSupabase();
   const { data, error } = await sb.rpc("validate_coupon", {
     p_code: code.trim().toUpperCase(),
     p_subtotal: Math.round(subtotal),
+    // Personal (referral/welcome) coupons only validate for their owner.
+    p_email: email?.trim().toLowerCase() || null,
   });
   if (error) {
     if (/validate_coupon|does not exist|schema cache/i.test(error.message))
@@ -971,12 +977,14 @@ interface CouponRow {
   id: string; code: string; type: string; value: number; min_order: number;
   max_uses: number | null; used_count: number; expires_at: string | null;
   is_active: boolean; created_at: string;
+  owner_email?: string | null; source?: string | null;
 }
 const toCoupon = (r: CouponRow): Coupon => ({
   id: r.id, code: r.code, type: r.type === "fixed" ? "fixed" : "percent",
   value: r.value, minOrder: r.min_order ?? 0, maxUses: r.max_uses ?? null,
   usedCount: r.used_count ?? 0, expiresAt: r.expires_at ?? null,
   isActive: r.is_active !== false, createdAt: r.created_at,
+  ownerEmail: r.owner_email ?? null, source: r.source ?? null,
 });
 
 /** Admin/staff coupon list. available=false until the delta SQL is run. */
@@ -1071,4 +1079,76 @@ export async function saveUserCart(
       user_id: userId, cart, wishlist, updated_at: new Date().toISOString(),
     });
   } catch {}
+}
+
+// ------------------------------------------------------------- referrals
+export interface ReferralInfo {
+  code: string;
+  total: number;
+  pending: number;
+  earned: number;
+  referrals: { name: string; status: "pending" | "earned"; date: string | null; earnedAt: string | null }[];
+}
+
+/** Own referral code + pending/earned stats (get_my_referral RPC).
+ *  Null until supabase/delta-referral.sql is run. */
+export async function getMyReferral(): Promise<ReferralInfo | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.rpc("get_my_referral");
+    if (error || !data?.ok) return null;
+    return {
+      code: data.code,
+      total: data.total ?? 0,
+      pending: data.pending ?? 0,
+      earned: data.earned ?? 0,
+      referrals: (data.referrals ?? []).map((r: any) => ({
+        name: r.name ?? "Friend",
+        status: r.status === "earned" ? "earned" : "pending",
+        date: r.date ?? null,
+        earnedAt: r.earned_at ?? null,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Claim a referral link after signup/first login. Creates the pending
+ *  referral + this user's welcome coupon. The referrer's reward coupon is
+ *  created by a DB trigger only when this user places their first order. */
+export async function claimReferral(
+  refCode: string
+): Promise<{ ok: boolean; already?: boolean; coupon?: string | null; error?: string }> {
+  const sb = getSupabase();
+  if (!sb) return { ok: false, error: "not configured" };
+  const { data, error } = await sb.rpc("claim_referral", {
+    p_ref_code: refCode.trim().toUpperCase(),
+  });
+  if (error) return { ok: false, error: error.message };
+  return {
+    ok: Boolean(data?.ok),
+    already: Boolean(data?.already),
+    coupon: data?.coupon ?? null,
+    error: data?.error,
+  };
+}
+
+/** Personal coupons owned by this email (welcome + referral rewards).
+ *  RLS "coupons own read" limits rows to the logged-in owner. */
+export async function getMyCoupons(email: string): Promise<Coupon[]> {
+  const sb = getSupabase();
+  if (!sb || !email) return [];
+  try {
+    const { data, error } = await sb
+      .from("coupons")
+      .select("*")
+      .ilike("owner_email", email.trim())
+      .order("created_at", { ascending: false });
+    if (error || !data) return [];
+    return (data as CouponRow[]).map(toCoupon);
+  } catch {
+    return [];
+  }
 }

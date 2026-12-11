@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Mail } from "./icons";
+import { AlertTriangle, CheckCircle2, Gift, Mail } from "./icons";
+import { site } from "@/lib/site";
 import { motion } from "framer-motion";
 import { safeNextPath, useAuth } from "@/lib/auth";
 import Logo from "./Logo";
@@ -34,6 +35,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState(() => params.get("error") || "");
   const [notice, setNotice] = useState("");
   const isLogin = mode === "login";
+  const refCode = (params.get("ref") || "").trim().toUpperCase();
+  // Keep the referral code until first login (email confirm / Google),
+  // where AuthProvider claims it for the welcome coupon.
+  useEffect(() => {
+    if (!refCode) return;
+    try { localStorage.setItem("jr-ref", refCode); } catch {}
+  }, [refCode]);
   const redirected = useRef(false);
   // Client fallback: middleware normally bounces logged-in users away
   // from /login and /signup; this covers client-side navigation too.
@@ -126,6 +134,16 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             : "Sign up to track orders and check out faster. Guest checkout still works without an account."}
         </p>
 
+        {refCode && (
+          <p className="mt-5 flex gap-2.5 rounded-xl border border-accent/25 bg-pink-light px-4 py-3 text-sm font-medium text-ink">
+            <Gift size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+            <span>
+              You were invited by a friend. {isLogin ? "Log in" : "Create your account"} and
+              you will get a <strong>{site.referral.discountPercent}% welcome coupon</strong>{" "}
+              for your first order (min Tk {site.referral.minOrder}).
+            </span>
+          </p>
+        )}
         {!configured && (
           <p className="mt-5 flex gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <AlertTriangle size={18} className="mt-0.5 shrink-0" />

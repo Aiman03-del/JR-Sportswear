@@ -49,7 +49,7 @@ export default function CheckoutPage() {
     if (!code || couponBusy) return;
     setCouponBusy(true);
     try {
-      const res = await validateCoupon(code, cartTotal);
+      const res = await validateCoupon(code, cartTotal, form.email || user?.email);
       if (res.ok) {
         setCoupon(res);
         toast.success("Coupon applied", { description: `${res.code} — you save ${taka(res.discount)}.` });
@@ -70,7 +70,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!coupon?.ok || !coupon.code) return;
     let live = true;
-    validateCoupon(coupon.code, cartTotal)
+    validateCoupon(coupon.code, cartTotal, form.email || user?.email)
       .then((res) => {
         if (!live) return;
         if (res.ok) setCoupon(res);

@@ -139,4 +139,7 @@ export interface Coupon {
   expiresAt: string | null;
   isActive: boolean;
   createdAt?: string;
+  /** Personal coupon: only usable by this email (referral/welcome). */
+  ownerEmail?: string | null;
+  source?: string | null;
 }

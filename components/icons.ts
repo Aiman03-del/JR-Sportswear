@@ -86,6 +86,9 @@ export {
   FiTag as Tag,
   FiPercent as Percent,
   FiBarChart2 as BarChart,
+  FiGift as Gift,
+  FiShare2 as Share2,
+  FiLink as LinkIcon,
 } from "react-icons/fi";
 
 export { FaCrown as CrownIcon } from "react-icons/fa6";

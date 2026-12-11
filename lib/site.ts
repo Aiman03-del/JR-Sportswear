@@ -37,6 +37,12 @@ export const site = {
   announcement: "Cash on delivery all over Bangladesh",
   // Custom jersey pricing — edit HERE (BDT). Name+number printing included.
   customJersey: { basePrice: 850, logoPrice: 150, deliveryDays: "5–7 working days" },
+  // Referral discount — edit HERE for display copy. The actual coupon
+  // values live in supabase/delta-referral.sql (claim_referral +
+  // reward_referrer_on_order); change both together.
+  // Friend gets a welcome coupon at signup; referrer's reward coupon is
+  // created only after the friend places their first order.
+  referral: { discountPercent: 10, minOrder: 500, validDays: 30 },
   logoUrl: "",
   social: {
     facebook: "",
