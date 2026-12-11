@@ -990,7 +990,7 @@ export async function validateCoupon(
   const { data, error } = await sb.rpc("validate_coupon", {
     p_code: code.trim().toUpperCase(),
     p_subtotal: Math.round(subtotal),
-    // Personal (referral/welcome) coupons only validate for their owner.
+    // Personal coupons only validate for their owner.
     p_email: email?.trim().toLowerCase() || null,
   });
   if (error) {
@@ -1111,61 +1111,8 @@ export async function saveUserCart(
   } catch {}
 }
 
-// ------------------------------------------------------------- referrals
-export interface ReferralInfo {
-  code: string;
-  total: number;
-  pending: number;
-  earned: number;
-  referrals: { name: string; status: "pending" | "earned"; date: string | null; earnedAt: string | null }[];
-}
-
-/** Own referral code + pending/earned stats (get_my_referral RPC).
- *  Null until supabase/delta-referral.sql is run. */
-export async function getMyReferral(): Promise<ReferralInfo | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  try {
-    const { data, error } = await sb.rpc("get_my_referral");
-    if (error || !data?.ok) return null;
-    return {
-      code: data.code,
-      total: data.total ?? 0,
-      pending: data.pending ?? 0,
-      earned: data.earned ?? 0,
-      referrals: (data.referrals ?? []).map((r: any) => ({
-        name: r.name ?? "Friend",
-        status: r.status === "earned" ? "earned" : "pending",
-        date: r.date ?? null,
-        earnedAt: r.earned_at ?? null,
-      })),
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Claim a referral link after signup/first login. Creates the pending
- *  referral + this user's welcome coupon. The referrer's reward coupon is
- *  created by a DB trigger only when this user places their first order. */
-export async function claimReferral(
-  refCode: string
-): Promise<{ ok: boolean; already?: boolean; coupon?: string | null; error?: string }> {
-  const sb = getSupabase();
-  if (!sb) return { ok: false, error: "not configured" };
-  const { data, error } = await sb.rpc("claim_referral", {
-    p_ref_code: refCode.trim().toUpperCase(),
-  });
-  if (error) return { ok: false, error: error.message };
-  return {
-    ok: Boolean(data?.ok),
-    already: Boolean(data?.already),
-    coupon: data?.coupon ?? null,
-    error: data?.error,
-  };
-}
-
-/** Personal coupons owned by this email (welcome + referral rewards).
+// ------------------------------------------------------------- coupons
+/** Personal coupons owned by this email.
  *  RLS "coupons own read" limits rows to the logged-in owner. */
 export async function getMyCoupons(email: string): Promise<Coupon[]> {
   const sb = getSupabase();

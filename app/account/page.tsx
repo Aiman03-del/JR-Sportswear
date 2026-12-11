@@ -16,7 +16,7 @@ import { useAuth } from "@/lib/auth";
 import { fetchMyOrders, getMyProfile } from "@/lib/api";
 import { useShop } from "@/lib/store";
 import { SectionHeader, Skeleton } from "@/components/account/AccountUI";
-import ReferralCard from "@/components/account/ReferralCard";
+import MyCouponsCard from "@/components/account/MyCouponsCard";
 
 export default function AccountOverviewPage() {
   const { user } = useAuth();
@@ -153,8 +153,8 @@ export default function AccountOverviewPage() {
         ))}
       </div>
 
-      {/* Referral discount */}
-      {user?.email && <ReferralCard email={user.email} />}
+      {/* Personal coupons */}
+      {user?.email && <MyCouponsCard email={user.email} />}
 
       {/* Custom jersey CTA */}
       <section className="relative overflow-hidden rounded-[24px] bg-brand p-6 shadow-lift sm:p-8">

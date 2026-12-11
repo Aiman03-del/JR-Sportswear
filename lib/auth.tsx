@@ -5,7 +5,6 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, SUPABASE_NOT_CONFIGURED } from "./supabase";
-import { claimReferral } from "./api";
 import { toast } from "sonner";
 
 // ---------------------------------------------------------------------------
@@ -129,36 +128,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Referral link (?ref=CODE) is kept in localStorage from /signup until
-  // the new user is logged in (email confirm / Google callback), then
-  // claimed once: pending referral + welcome coupon. Referrer reward is
-  // created server-side only after this user's first order is placed.
+  // Clear any stale referral code from before the referral system was removed.
   useEffect(() => {
-    if (!user) return;
-    let ref = "";
-    try { ref = localStorage.getItem("jr-ref") || ""; } catch {}
-    if (!ref) return;
-    const attemptKey = `jr-ref-tried-${user.id}-${ref}`;
-    try {
-      if (sessionStorage.getItem(attemptKey)) return;
-      sessionStorage.setItem(attemptKey, "1");
-    } catch {}
-    claimReferral(ref)
-      .then((res) => {
-        if (res.ok) {
-          try { localStorage.removeItem("jr-ref"); } catch {}
-          if (!res.already && res.coupon)
-            toast.success("Welcome coupon added", {
-              description: `${res.coupon} — use it at checkout on your first order.`,
-            });
-        } else if (/not valid|yourself/i.test(res.error || "")) {
-          try { localStorage.removeItem("jr-ref"); } catch {}
-        }
-        // Other failures (e.g. delta SQL not run yet): keep jr-ref so a
-        // later login retries; session flag prevents repeat toasts.
-      })
-      .catch(() => {});
-  }, [user]);
+    try { localStorage.removeItem("jr-ref"); } catch {}
+  }, []);
 
   // Team role from the admins table (env/seed admins are always admin).
   useEffect(() => {
