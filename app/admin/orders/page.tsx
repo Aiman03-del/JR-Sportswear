@@ -237,9 +237,38 @@ export default function AdminOrdersPage() {
                         <p key={i} className="flex justify-between gap-4">
                           <span>{it.name} <span className="text-ink/50">(Size {it.size} × {it.qty})</span>
                             {it.customization && (
-                              <span className="mt-1 block rounded-lg bg-pink-light px-2.5 py-1.5 text-xs font-semibold text-accent-dark">
+                              <span className="mt-1 block rounded-lg bg-pink-light px-2.5 py-2 text-xs font-semibold text-accent-dark">
                                 Custom: {it.customization.summary}
                                 {it.customization.logoUrl && <> · <a className="underline" href={it.customization.logoUrl} target="_blank" rel="noreferrer">Logo</a></>}
+                                {it.customization.designImages && it.customization.designImages.length > 0 && (
+                                  <span className="mt-2 flex flex-wrap gap-3">
+                                    {it.customization.designImages.map((src, di) => (
+                                      <span key={di} className="block">
+                                        <a href={src} target="_blank" rel="noreferrer" title="Click to enlarge">
+                                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                                          <img src={src} alt={`Customer ${di === 0 ? "front" : "back"} design`}
+                                            className="h-28 w-28 rounded-lg border border-black/10 bg-white object-contain" />
+                                        </a>
+                                        <span className="mt-1 flex items-center justify-between gap-2">
+                                          <span className="font-extrabold uppercase">{di === 0 ? "Front" : "Back"}</span>
+                                          <a className="underline" href={src} download={`jr-design-${o.code}-${di === 0 ? "front" : "back"}.jpg`}>
+                                            Download
+                                          </a>
+                                        </span>
+                                      </span>
+                                    ))}
+                                  </span>
+                                )}
+                                {it.customization.notes && (
+                                  <span className="mt-2 block whitespace-pre-wrap rounded-md bg-white/70 px-2 py-1.5 font-medium text-ink/80">
+                                    Notes: {it.customization.notes}
+                                  </span>
+                                )}
+                                {it.customization.phone && (
+                                  <span className="mt-1 block">
+                                    Design phone: <a className="underline" href={`tel:${it.customization.phone}`}>{it.customization.phone}</a>
+                                  </span>
+                                )}
                               </span>
                             )}
                           </span>

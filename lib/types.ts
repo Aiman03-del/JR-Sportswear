@@ -21,15 +21,21 @@ export interface Product {
 }
 
 export interface Customization {
+  /** "builder" = designed on site; "upload" = customer uploaded their own design. */
+  mode?: "builder" | "upload";
   style: string;
-  bodyColor: string;
-  sleeveColor: string;
-  trimColor: string;
-  collar: string;
-  customerName: string;
-  number: string;
-  frontText: string;
+  bodyColor?: string;
+  sleeveColor?: string;
+  trimColor?: string;
+  collar?: string;
+  customerName?: string;
+  number?: string;
+  frontText?: string;
   logoUrl?: string;
+  /** Upload mode: compressed JPEG data URLs, [front, back?]. */
+  designImages?: string[];
+  notes?: string;
+  phone?: string;
   summary: string;
 }
 

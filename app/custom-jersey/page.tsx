@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `Custom Jersey — ${site.name}`,
-  description: "Create a custom jersey with your name and number. Live preview, cash on delivery all over Bangladesh.",
+  description: "Create a custom jersey with your name and number, or upload your own design. Cash on delivery all over Bangladesh.",
 };
 
 export default function CustomJerseyPage() {
@@ -15,8 +15,8 @@ export default function CustomJerseyPage() {
         Make a jersey <span className="text-accent">in your name</span>
       </h1>
       <p className="mt-3 max-w-2xl text-ink/65">
-        Choose your favourite colour, add your name and number to the back, check the live
-        preview, and place your order. You can also order in bulk for your team.
+        Design it here with your name and number, or upload a design you already have —
+        we will make it for you. You can also order in bulk for your team.
       </p>
       <div className="mt-9">
         <CustomJerseyBuilder />

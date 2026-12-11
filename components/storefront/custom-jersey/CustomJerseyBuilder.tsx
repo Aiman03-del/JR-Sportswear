@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { JerseyPreview } from "./JerseyPreview";
+import { UploadDesignForm } from "./UploadDesignForm";
 import { COLLARS, JERSEY_STYLES, SIZES } from "./options";
 import { AppSelect } from "@/components/ui/app-select";
 import { useShop } from "@/lib/store";
@@ -14,6 +15,28 @@ const input =
   "w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-cyan focus:ring-4 focus:ring-cyan/20";
 
 export function CustomJerseyBuilder() {
+  const [mode, setMode] = useState<"builder" | "upload">("builder");
+  return (
+    <div>
+      <div className="mb-8 flex flex-wrap gap-2" role="tablist" aria-label="Custom jersey mode">
+        {([
+          { id: "builder", label: "Design it here" },
+          { id: "upload", label: "Upload your design" },
+        ] as const).map((m) => (
+          <button key={m.id} role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
+            className={`slash px-6 py-3 text-sm font-extrabold uppercase italic transition ${
+              mode === m.id ? "bg-accent text-white shadow-lift" : "bg-white text-ink shadow-card hover:bg-pink-light"
+            }`}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {mode === "builder" ? <BuilderForm /> : <UploadDesignForm />}
+    </div>
+  );
+}
+
+function BuilderForm() {
   const { addCustomToCart } = useShop();
   const [side, setSide] = useState<"front" | "back">("back");
   const [styleId, setStyleId] = useState(JERSEY_STYLES[0].id);
@@ -75,6 +98,7 @@ export function CustomJerseyBuilder() {
         price: unit,
         image: logoUrl || "/logo.png",
         customization: {
+          mode: "builder",
           style: style.label, bodyColor: style.body, sleeveColor: style.sleeve,
           trimColor: style.trim, collar, customerName: cleanName, number,
           frontText: frontText.trim(), logoUrl: logoUrl || undefined, summary,
