@@ -19,7 +19,7 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
       setLoading(false);
       return;
     }
-    fetchProducts()
+    fetchProducts(true)
       .then((list) => {
         const found = list.find((p) => p.id === id || p.slug === id);
         if (found) setProduct(found);

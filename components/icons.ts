@@ -91,6 +91,8 @@ export {
   FiGift as Gift,
   FiShare2 as Share2,
   FiLink as LinkIcon,
+  FiCpu as Bot,
+  FiAlertTriangle as AlertTriangleIcon,
 } from "react-icons/fi";
 
 export { FaCrown as CrownIcon } from "react-icons/fa6";

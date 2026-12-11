@@ -10,7 +10,8 @@ export type OverlayName =
   | "chat"
   | "cart"
   | "admin-drawer"
-  | "quick-view";
+  | "quick-view"
+  | "admin-ai";
 
 const EVENT = "jr:overlay-open";
 

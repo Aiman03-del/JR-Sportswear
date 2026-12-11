@@ -20,7 +20,7 @@ interface FormState extends ProductInput {
 const blank: FormState = {
   name: "", team: "", category: "Club Jerseys", price: 0, oldPrice: undefined,
   badge: "", description: "", tags: [], tagsText: "", sizes: ["M", "L", "XL", "XXL"], sizesText: "M, L, XL, XXL",
-  stock: 0, featured: false, image: "",
+  stock: 0, featured: false, isActive: true, image: "",
 };
 
 function Section({
@@ -50,7 +50,7 @@ export default function ProductForm({ existing }: { existing?: Product }) {
           description: existing.description, tags: existing.tags ?? [],
           tagsText: (existing.tags ?? []).join(", "), sizes: existing.sizes,
           sizesText: existing.sizes.join(", "), stock: existing.stock,
-          featured: existing.featured, image: existing.image,
+          featured: existing.featured, isActive: existing.isActive !== false, image: existing.image,
         }
       : { ...blank }
   );
@@ -185,6 +185,17 @@ export default function ProductForm({ existing }: { existing?: Product }) {
                   <Star size={14} className="text-amber-500" aria-hidden /> Featured product
                 </span>
                 <span className="text-xs text-ink/50">Shown in the homepage featured section</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-3 self-end rounded-xl border border-black/10 bg-sand/50 px-4 py-3 transition hover:border-brand/40">
+              <input
+                type="checkbox" checked={form.isActive !== false}
+                onChange={(e) => set({ isActive: e.target.checked })}
+                className="h-[18px] w-[18px] shrink-0 accent-[#dd1c77]"
+              />
+              <span className="text-sm">
+                <span className="block font-bold">Visible in shop</span>
+                <span className="text-xs text-ink/50">Untick to hide this product from customers</span>
               </span>
             </label>
           </Section>

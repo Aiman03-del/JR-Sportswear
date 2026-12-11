@@ -16,6 +16,8 @@ export interface Product {
   sizes: string[];
   stock: number;
   featured: boolean;
+  /** false = hidden from storefront (products.is_active). */
+  isActive?: boolean;
   /** Product photo URL (Supabase Storage public URL or any image URL/path) */
   image: string;
   createdAt?: string;

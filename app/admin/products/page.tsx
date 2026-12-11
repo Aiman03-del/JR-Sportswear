@@ -129,7 +129,7 @@ function ProductsInner() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={async () => {
-                const all = await fetchProducts();
+                const all = await fetchProducts(true);
                 downloadTextFile("jr-sportswear-products.csv", productsToCsv(all));
                 toast.success("CSV exported", { description: `${all.length} products` });
               }}
@@ -215,6 +215,11 @@ function ProductsInner() {
                           <span className="min-w-0">
                             <Link href={`/product/${p.slug}`} className="flex items-center gap-1.5 font-semibold hover:text-brand">
                               <span className="line-clamp-1">{p.name}</span>
+                              {p.isActive === false && (
+                                <span className="inline-flex shrink-0 items-center rounded-full bg-ink/5 px-2 py-0.5 text-[11px] font-bold text-ink/55 ring-1 ring-inset ring-ink/15">
+                                  Hidden
+                                </span>
+                              )}
                               {p.featured && (
                                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200">
                                   <Star size={11} aria-hidden /> Featured

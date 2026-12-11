@@ -15,6 +15,7 @@ import { GoogleIcon } from "@/components/AuthForm";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { IconTip } from "@/components/ui/tooltip";
 import { announceOverlay, useCloseOnOtherOverlay } from "@/lib/overlay";
+import AdminAiAssistant from "./AdminAiAssistant";
 
 // Private admin area. Layer 1: middleware.ts redirects non-admins before
 // render. Layer 2: this client guard. Layer 3: Supabase RLS admin-only
@@ -447,6 +448,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
         </main>
         </div>
       </div>
+      <AdminAiAssistant />
     </div>
   );
 }

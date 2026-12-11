@@ -15,13 +15,13 @@ const ADMIN_EMAILS = (
 
 export type TeamRole = "admin" | "staff" | null;
 
-/** Role of the signed-in user, or null. Works in route handlers. */
-export async function currentTeamRole(): Promise<{ role: TeamRole; email: string }> {
+/** Supabase client bound to the signed-in user's cookies (RLS applies). */
+export function serverSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return { role: null, email: "" };
+  if (!url || !anonKey) return null;
   const cookieStore = cookies();
-  const supabase = createServerClient(url, anonKey, {
+  return createServerClient(url, anonKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {
@@ -35,6 +35,12 @@ export async function currentTeamRole(): Promise<{ role: TeamRole; email: string
       },
     },
   });
+}
+
+/** Role of the signed-in user, or null. Works in route handlers. */
+export async function currentTeamRole(): Promise<{ role: TeamRole; email: string }> {
+  const supabase = serverSupabase();
+  if (!supabase) return { role: null, email: "" };
   const {
     data: { user },
   } = await supabase.auth.getUser();

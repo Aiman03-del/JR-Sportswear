@@ -30,9 +30,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const slug of catSlugs) {
         routes.push({ url: `${base}/category/${slug}`, lastModified: now, changeFrequency: "daily", priority: 0.8 });
       }
-      const { data } = await sb.from("products").select("slug, created_at");
+      const { data } = await sb.from("products").select("*");
       for (const p of data ?? []) {
-        if (p.slug) {
+        if (p.slug && p.is_active !== false) {
           routes.push({
             url: `${base}/product/${p.slug}`,
             lastModified: p.created_at ? new Date(p.created_at) : now,

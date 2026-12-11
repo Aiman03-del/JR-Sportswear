@@ -23,6 +23,7 @@ interface ProductRow {
   sizes: string[] | null;
   stock: number;
   featured: boolean;
+  is_active?: boolean | null;
   created_at: string;
 }
 
@@ -63,6 +64,7 @@ const toProduct = (r: ProductRow): Product => ({
   sizes: r.sizes?.length ? r.sizes : ["M", "L", "XL", "XXL"],
   stock: r.stock ?? 0,
   featured: Boolean(r.featured),
+  isActive: r.is_active !== false,
   image: r.image_url ?? "",
   createdAt: r.created_at,
 });
@@ -102,6 +104,7 @@ export interface ProductInput {
   sizes: string[];
   stock: number;
   featured: boolean;
+  isActive?: boolean;
   image: string;
 }
 
@@ -119,6 +122,7 @@ const productPayload = (p: ProductInput, slug = slugify(p.name)) => ({
   sizes: p.sizes,
   stock: Math.max(0, Math.round(p.stock)),
   featured: p.featured,
+  is_active: p.isActive ?? true,
 });
 
 function requireSupabase() {
@@ -128,7 +132,7 @@ function requireSupabase() {
 }
 
 /** All products, featured first then newest. Empty array when unconfigured. */
-export async function fetchProducts(): Promise<Product[]> {
+export async function fetchProducts(includeHidden = false): Promise<Product[]> {
   const sb = getSupabase();
   if (!sb) return [];
   const { data, error } = await sb
@@ -137,16 +141,18 @@ export async function fetchProducts(): Promise<Product[]> {
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return (data as ProductRow[]).map(toProduct);
+  const rows = (data as ProductRow[]).map(toProduct);
+  // Storefront hides is_active=false; admin passes includeHidden.
+  return includeHidden ? rows : rows.filter((p) => p.isActive !== false);
 }
 
 // Until supabase/schema.sql is re-run, products.tags may not exist yet.
 // Saving must not break in the meantime: retry once without tags.
 const isMissingTagsColumn = (e: { code?: string; message?: string } | null) =>
   Boolean(e && (e.code === "PGRST204" || e.code === "42703" ||
-    /tags/.test(e.message ?? "") && /column|schema cache/i.test(e.message ?? "")));
+    /tags|is_active/.test(e.message ?? "") && /column|schema cache/i.test(e.message ?? "")));
 const withoutTags = (payload: ReturnType<typeof productPayload>) => {
-  const { tags: _tags, ...rest } = payload;
+  const { tags: _tags, is_active: _active, ...rest } = payload;
   return rest;
 };
 

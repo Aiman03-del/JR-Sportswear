@@ -23,7 +23,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     Promise.all([
-      fetchProducts(),
+      fetchProducts(true),
       fetchOrders(),
       getProfiles({ page: 1, pageSize: 1 }).catch(() => null),
     ])
