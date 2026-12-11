@@ -18,6 +18,7 @@ interface ProductRow {
   old_price: number | null;
   badge: string | null;
   description: string | null;
+  tags?: string[] | null;
   image_url: string | null;
   sizes: string[] | null;
   stock: number;
@@ -53,6 +54,7 @@ const toProduct = (r: ProductRow): Product => ({
   oldPrice: r.old_price ?? undefined,
   badge: r.badge ?? undefined,
   description: r.description ?? "",
+  tags: Array.isArray(r.tags) ? r.tags : [],
   sizes: r.sizes?.length ? r.sizes : ["M", "L", "XL", "XXL"],
   stock: r.stock ?? 0,
   featured: Boolean(r.featured),
@@ -86,6 +88,7 @@ export interface ProductInput {
   oldPrice?: number;
   badge?: string;
   description: string;
+  tags?: string[];
   sizes: string[];
   stock: number;
   featured: boolean;
@@ -101,6 +104,7 @@ const productPayload = (p: ProductInput, slug = slugify(p.name)) => ({
   old_price: p.oldPrice ? Math.round(p.oldPrice) : null,
   badge: p.badge?.trim() || null,
   description: p.description.trim() || null,
+  tags: (p.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 10),
   image_url: p.image.trim() || null,
   sizes: p.sizes,
   stock: Math.max(0, Math.round(p.stock)),
@@ -126,6 +130,16 @@ export async function fetchProducts(): Promise<Product[]> {
   return (data as ProductRow[]).map(toProduct);
 }
 
+// Until supabase/schema.sql is re-run, products.tags may not exist yet.
+// Saving must not break in the meantime: retry once without tags.
+const isMissingTagsColumn = (e: { code?: string; message?: string } | null) =>
+  Boolean(e && (e.code === "PGRST204" || e.code === "42703" ||
+    /tags/.test(e.message ?? "") && /column|schema cache/i.test(e.message ?? "")));
+const withoutTags = (payload: ReturnType<typeof productPayload>) => {
+  const { tags: _tags, ...rest } = payload;
+  return rest;
+};
+
 /** Insert a product, suffixing the slug (-2, -3, …) on conflict so bulk
  *  adding many similar jerseys never fails on the unique slug. */
 export async function createProduct(input: ProductInput): Promise<Product> {
@@ -133,11 +147,18 @@ export async function createProduct(input: ProductInput): Promise<Product> {
   const base = slugify(input.name) || "product";
   for (let attempt = 0; attempt < 20; attempt++) {
     const slug = attempt === 0 ? base : `${base}-${attempt + 1}`;
-    const { data, error } = await sb
+    let { data, error } = await sb
       .from("products")
       .insert(productPayload(input, slug))
       .select()
       .single();
+    if (isMissingTagsColumn(error)) {
+      ({ data, error } = await sb
+        .from("products")
+        .insert(withoutTags(productPayload(input, slug)))
+        .select()
+        .single());
+    }
     if (!error) return toProduct(data as ProductRow);
     // 23505 = unique violation (slug already taken): try next suffix.
     if (error.code !== "23505") throw new Error(error.message);
@@ -147,12 +168,20 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 
 export async function updateProduct(id: string, input: ProductInput): Promise<Product> {
   const sb = requireSupabase();
-  const { data, error } = await sb
+  let { data, error } = await sb
     .from("products")
     .update(productPayload(input))
     .eq("id", id)
     .select()
     .single();
+  if (isMissingTagsColumn(error)) {
+    ({ data, error } = await sb
+      .from("products")
+      .update(withoutTags(productPayload(input)))
+      .eq("id", id)
+      .select()
+      .single());
+  }
   if (error) throw new Error(error.message);
   return toProduct(data as ProductRow);
 }
@@ -431,6 +460,16 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
   if (error) throw new Error(error.message);
 }
 
+/** Admin-only (RLS "orders admin delete"). .select() so a delete blocked
+ *  by RLS (0 rows, no error) is reported instead of silently "succeeding". */
+export async function deleteOrder(id: string): Promise<void> {
+  const sb = requireSupabase();
+  const { data, error } = await sb.from("orders").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length)
+    throw new Error("Order was not deleted — only an admin can delete orders (check the orders delete policy in Supabase).");
+}
+
 // ------------------------------------------- pagination / users / reviews
 import type { Profile, ProductReview, ReviewStatus } from "./types";
 
@@ -683,11 +722,20 @@ export interface Subscriber { id: string; email: string; createdAt: string; }
 /** Footer newsletter signup. Returns "duplicate" if already subscribed. */
 export async function subscribeNewsletter(email: string): Promise<"ok" | "duplicate"> {
   const sb = requireSupabase();
+  const clean = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean))
+    throw new Error("Please enter a valid email address.");
+  // No .select() here: anon may INSERT but must not read the list (RLS),
+  // so we rely on the insert error alone to know it really saved.
   const { error } = await sb.from("newsletter_subscribers")
-    .insert({ email: email.trim().toLowerCase() });
+    .insert({ email: clean });
   if (error) {
     if (error.code === "23505" || /duplicate|unique/i.test(error.message)) return "duplicate";
-    throw new Error(error.message);
+    if (error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message))
+      throw new Error("Newsletter signup is not set up in the database yet. Please contact the shop.");
+    if (error.code === "42501" || /row-level security/i.test(error.message))
+      throw new Error("Newsletter signup is blocked by database permissions. Please contact the shop.");
+    throw new Error(error.message || "Could not subscribe. Please try again.");
   }
   return "ok";
 }
@@ -796,9 +844,15 @@ const toFaq = (r: { id: string; question: string; answer: string; sort_order: nu
 export async function getPublicFaqs(): Promise<CustomFaq[]> {
   const sb = getSupabase();
   if (!sb) return [];
-  const { data, error } = await sb.from("faqs").select("*")
+  const { data, error } = await sb.from("faqs")
+    .select("id, question, answer, sort_order, is_active, created_at")
     .eq("is_active", true).order("sort_order").order("created_at");
-  if (error) return [];
+  if (error) {
+    // Most likely the faqs table / public-read policy is missing in the
+    // live DB (re-run supabase/schema.sql). Auto FAQs still show.
+    console.warn("Custom FAQs could not load:", error.message);
+    return [];
+  }
   return (data as Parameters<typeof toFaq>[0][]).map(toFaq);
 }
 

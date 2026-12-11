@@ -165,7 +165,7 @@ export default function AccountSettingsPage() {
 
             <button
               disabled={busy}
-              className="slash inline-flex items-center gap-2 bg-accent py-3.5 pl-7 pr-9 text-sm font-black uppercase tracking-wide text-white shadow-lift transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60"
+              className="slash inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words bg-accent py-3.5 pl-5 pr-7 text-center text-[13px] font-black uppercase leading-snug tracking-wide text-white shadow-lift transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60 sm:pl-7 sm:pr-9 sm:text-sm"
             >
               {busy ? (
                 <Loader2 size={17} className="animate-spin" aria-hidden />

@@ -62,6 +62,8 @@ create table if not exists public.orders (
 -- For databases created before Auth was added:
 alter table public.orders add column if not exists user_id uuid references auth.users (id) on delete set null;
 alter table public.orders add column if not exists customer_email text;
+-- AI Fill search tags (added later; safe on existing databases):
+alter table public.products add column if not exists tags text[] not null default '{}';
 
 create index if not exists products_created_at_idx on public.products (created_at desc);
 create index if not exists orders_created_at_idx   on public.orders (created_at desc);
@@ -144,7 +146,7 @@ alter table public.faqs enable row level security;
 drop policy if exists "faqs public read"  on public.faqs;
 drop policy if exists "faqs admin write"  on public.faqs;
 create policy "faqs public read" on public.faqs
-  for select using (is_active or public.is_admin());
+  for select to anon, authenticated using (is_active or public.is_admin());
 create policy "faqs admin write" on public.faqs
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -302,7 +304,7 @@ drop policy if exists "newsletter public insert" on public.newsletter_subscriber
 drop policy if exists "newsletter admin read" on public.newsletter_subscribers;
 drop policy if exists "newsletter admin delete" on public.newsletter_subscribers;
 create policy "newsletter public insert" on public.newsletter_subscribers
-  for insert with check (true);
+  for insert to anon, authenticated with check (true);
 create policy "newsletter admin read" on public.newsletter_subscribers
   for select to authenticated using (public.is_staff_or_admin());
 create policy "newsletter admin delete" on public.newsletter_subscribers

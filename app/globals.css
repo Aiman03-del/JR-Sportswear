@@ -3,8 +3,9 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; }
-body { @apply bg-sand text-ink antialiased; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body { @apply bg-sand text-ink antialiased; overflow-x: clip; max-width: 100%; }
+button { min-width: 0; }
 ::selection { background: #dd1c77; color: #fff; }
 
 /* Announcement / trust marquee */
@@ -17,6 +18,11 @@ body { @apply bg-sand text-ink antialiased; }
   will-change: transform;
 }
 .animate-marquee:hover { animation-play-state: paused; }
+/* Fade ticker text at the viewport edges instead of hard-clipping it. */
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

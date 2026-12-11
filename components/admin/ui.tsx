@@ -10,13 +10,13 @@ export const inputCls =
   "w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-ink/35 focus:border-brand focus:ring-4 focus:ring-brand/10";
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 disabled:opacity-60";
+  "inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 whitespace-normal break-words rounded-xl bg-accent px-3.5 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-sm transition [overflow-wrap:anywhere] hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 disabled:opacity-60 sm:px-4 sm:text-sm";
 
 export const btnBrand =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-60";
+  "inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 whitespace-normal break-words rounded-xl bg-brand px-3.5 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-sm transition [overflow-wrap:anywhere] hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-60 sm:px-4 sm:text-sm";
 
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm font-semibold text-ink/80 shadow-sm transition hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20";
+  "inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 whitespace-normal break-words rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-center text-[13px] font-semibold leading-snug text-ink/80 shadow-sm transition [overflow-wrap:anywhere] hover:border-brand/40 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:px-4 sm:text-sm";
 
 export const iconBtn =
   "inline-flex h-9 w-9 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20";
@@ -33,10 +33,10 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+        <h1 className="break-words font-display text-[22px] font-extrabold leading-tight tracking-tight text-ink sm:text-[26px]">
           {title}
         </h1>
-        {subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink/55">{subtitle}</p>}
+        {subtitle && <p className="mt-1 max-w-2xl break-words text-sm leading-relaxed text-ink/55">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -70,8 +70,8 @@ export function CardHeader({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] px-5 py-4">
-      <div>
-        <h2 className="font-display text-base font-extrabold tracking-tight">{title}</h2>
+      <div className="min-w-0">
+        <h2 className="break-words font-display text-base font-extrabold tracking-tight">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink/50">{subtitle}</p>}
       </div>
       {action}

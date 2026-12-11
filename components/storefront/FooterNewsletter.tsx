@@ -20,12 +20,17 @@ export function FooterNewsletter() {
     setBusy(true);
     subscribeNewsletter(email)
       .then((r) => {
+        // Only reached when the row really saved (or already existed).
         setDone(true);
         toast.success(r === "duplicate" ? "You are already subscribed" : "Subscribed!", {
-          description: "New drop alerts will land in your inbox.",
+          description: r === "duplicate"
+            ? "This email is already on the list."
+            : "New drop alerts will land in your inbox.",
         });
       })
-      .catch(() => toast.error("Could not subscribe", { description: "Please try again in a little while." }))
+      .catch((e) => toast.error("Could not subscribe", {
+        description: e instanceof Error ? e.message : "Please try again in a little while.",
+      }))
       .finally(() => setBusy(false));
   };
 

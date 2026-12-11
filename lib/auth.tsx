@@ -50,6 +50,26 @@ export const safeNextPath = (next: string | null | undefined, fallback = "/accou
 const callbackUrl = (next: string) =>
   `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`;
 
+/** Turn raw Supabase Auth errors into clear, actionable English. */
+export function friendlyAuthError(raw: string): string {
+  const m = raw || "";
+  if (/error sending (confirmation )?email|sending.*email.*fail|failed to send.*email/i.test(m))
+    return "We could not send the confirmation email, so your account may already be created but not confirmed yet. Wait a minute, then use \u201cResend confirmation email\u201d below or try logging in. If it keeps failing, please contact the shop.";
+  if (/email not confirmed/i.test(m))
+    return "Your email is not confirmed yet. Open the confirmation email we sent you, or use \u201cResend confirmation email\u201d below.";
+  if (/user already registered|already been registered/i.test(m))
+    return "An account with this email already exists. Please log in instead, or resend the confirmation email if you never confirmed it.";
+  if (/invalid login credentials/i.test(m))
+    return "Wrong email or password. Please check and try again.";
+  if (/password should be at least|password.*too short/i.test(m))
+    return "Password is too short. Use at least 6 characters.";
+  if (/rate limit|too many requests|over_email_send_rate_limit/i.test(m))
+    return "Too many emails sent recently. Please wait a few minutes and try again.";
+  if (/invalid.*email|email.*invalid/i.test(m))
+    return "That email address does not look valid. Please check it and try again.";
+  return m;
+}
+
 interface Auth {
   user: User | null;
   session: Session | null;
@@ -63,6 +83,7 @@ interface Auth {
   /** Returns true when a session was created immediately (email confirmation off). */
   signUpWithEmail: (name: string, email: string, password: string, next?: string) => Promise<boolean>;
   resetPassword: (email: string) => Promise<void>;
+  resendConfirmation: (email: string, next?: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   updateProfile: (name: string, phone: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -137,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: email.trim().toLowerCase(),
       password,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(friendlyAuthError(error.message));
   }, []);
 
   const signUpWithEmail = useCallback(
@@ -151,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           emailRedirectTo: callbackUrl(next),
         },
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(friendlyAuthError(error.message));
       return Boolean(data.session);
     },
     []
@@ -162,7 +183,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
       redirectTo: callbackUrl("/reset-password"),
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(friendlyAuthError(error.message));
+  }, []);
+
+  const resendConfirmation = useCallback(async (email: string, next = "/account") => {
+    const sb = requireSupabase();
+    const { error } = await sb.auth.resend({
+      type: "signup",
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: callbackUrl(next) },
+    });
+    if (error) throw new Error(friendlyAuthError(error.message));
   }, []);
 
   const updatePassword = useCallback(async (password: string) => {
@@ -201,11 +232,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithEmail,
       signUpWithEmail,
       resetPassword,
+      resendConfirmation,
       updatePassword,
       updateProfile,
       signOut,
     }),
-    [user, session, loading, dbRole, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, updatePassword, updateProfile, signOut]
+    [user, session, loading, dbRole, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, resendConfirmation, updatePassword, updateProfile, signOut]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

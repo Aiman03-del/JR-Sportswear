@@ -4,6 +4,7 @@ import { Minus, Plus, ShoppingBag, Trash2, Truck, X } from "./icons";
 import { useShop } from "@/lib/store";
 import { useSiteSettings } from "@/lib/settings";
 import { taka } from "@/lib/types";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { AnimatePresence, motion, EASE } from "./motion";
 
 export default function CartDrawer() {
@@ -69,7 +70,7 @@ export default function CartDrawer() {
                         className="mb-3.5 flex gap-3 rounded-2xl border border-black/[0.07] bg-white p-3 shadow-card"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image} alt={p.name} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+                        <img src={imgSrc(p.image)} onError={onImgError} alt={p.name} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
                         <div className="min-w-0 flex-1">
                           <p className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</p>
                           <p className="mt-0.5 text-xs text-ink/50">Size: {item.size} · {taka(p.price)} each</p>
@@ -100,7 +101,7 @@ export default function CartDrawer() {
                   <span className="font-display text-lg font-extrabold text-brand">{taka(cartTotal)}</span>
                 </div>
                 <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
-                  <Link href="/checkout" onClick={close} className="block rounded-xl bg-accent py-3.5 text-center font-bold text-white shadow transition hover:bg-accent-dark">
+                  <Link href="/checkout" onClick={close} className="block min-w-0 max-w-full break-words rounded-xl bg-accent px-4 py-3.5 text-center font-bold leading-snug text-white shadow transition hover:bg-accent-dark">
                     Proceed to Checkout
                   </Link>
                 </motion.div>

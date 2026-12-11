@@ -52,14 +52,14 @@ export default function ProductGrid({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {showCategoryTabs ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             {tabs.map((t) => {
               const active = fixedCategory ? t.name === fixedCategory : t.name === "All";
               return (
                 <Link
                   key={t.href}
                   href={t.href}
-                  className={`rounded-full px-5 py-2.5 text-sm font-bold transition-colors duration-300 ${
+                  className={`max-w-full break-words rounded-full px-4 py-2.5 text-center text-[13px] font-bold leading-snug transition-colors duration-300 sm:px-5 sm:text-sm ${
                     active
                       ? "bg-brand text-white shadow"
                       : "border border-black/10 bg-white hover:border-brand hover:text-brand"
@@ -75,22 +75,22 @@ export default function ProductGrid({
             {list.length} item{list.length !== 1 ? "s" : ""}
           </span>
         )}
-        <div className="flex flex-wrap gap-2">
-          <div className="relative">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2 sm:flex-none">
+          <div className="relative min-w-0 flex-1 sm:flex-none">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search team or jersey…"
               aria-label="Search products"
-              className="rounded-full border border-black/10 bg-white py-2.5 pl-9 pr-4 text-sm shadow-card outline-none transition focus:border-brand"
+              className="w-full min-w-0 rounded-full border border-black/10 bg-white py-2.5 pl-9 pr-4 text-sm shadow-card outline-none transition focus:border-brand sm:w-auto"
             />
           </div>
           <AppSelect
             value={sort}
             onValueChange={setSort}
             aria-label="Sort products"
-            className="rounded-full shadow-card sm:w-56"
+            className="min-w-0 max-w-full rounded-full shadow-card sm:w-56"
             options={[
               { value: "featured", label: "Sort: Featured" },
               { value: "price-low", label: "Price: Low to High" },
@@ -108,7 +108,7 @@ export default function ProductGrid({
           Products could not be loaded right now. Please refresh the page in a moment.
         </p>
       ) : list.length === 0 ? (
-        <Reveal className="mx-auto my-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-6 py-14 text-center shadow-card">
+        <Reveal className="mx-auto mb-24 mt-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-4 py-14 text-center shadow-card sm:px-6">
           <PackageOpen size={44} className="mx-auto text-brand/50" />
           <p className="mt-4 font-display text-xl font-extrabold">
             {wishlistOnly
@@ -126,10 +126,10 @@ export default function ProductGrid({
                 ? "New jerseys are coming soon. Check back shortly — the collection is being stocked."
                 : "Try another search or category."}
           </p>
-          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="mt-6 inline-block">
+          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="mt-6 inline-block max-w-full">
             <Link
               href={wishlistOnly || fixedCategory ? "/shop" : "/contact"}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
+              className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-brand px-5 py-3 text-center text-sm font-bold leading-snug text-white transition hover:bg-brand-dark sm:px-6"
             >
               {wishlistOnly || fixedCategory ? "Browse All Jerseys" : "Contact Us"} <ArrowRight size={16} />
             </Link>
@@ -157,9 +157,9 @@ export function PageHead({
 }) {
   return (
     <Reveal>
-      <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-      {note && <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink/60">{note}</p>}
+      <p className="break-words text-xs font-extrabold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
+      <h1 className="mt-2 break-words font-display text-[1.7rem] font-extrabold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+      {note && <p className="mt-3 max-w-xl break-words text-sm leading-relaxed text-ink/60">{note}</p>}
     </Reveal>
   );
 }

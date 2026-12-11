@@ -10,14 +10,16 @@ import { btnBrand, btnGhost, Card, CardHeader, Field, inputCls } from "@/compone
 import { CategorySelect } from "./category-select";
 import { toast } from "sonner";
 import { formatBytes, optimizeImage } from "@/lib/image";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 
 interface FormState extends ProductInput {
   sizesText: string;
+  tagsText: string;
 }
 
 const blank: FormState = {
   name: "", team: "", category: "Club Jerseys", price: 0, oldPrice: undefined,
-  badge: "", description: "", sizes: ["M", "L", "XL", "XXL"], sizesText: "M, L, XL, XXL",
+  badge: "", description: "", tags: [], tagsText: "", sizes: ["M", "L", "XL", "XXL"], sizesText: "M, L, XL, XXL",
   stock: 0, featured: false, image: "",
 };
 
@@ -45,7 +47,8 @@ export default function ProductForm({ existing }: { existing?: Product }) {
       ? {
           name: existing.name, team: existing.team, category: existing.category,
           price: existing.price, oldPrice: existing.oldPrice, badge: existing.badge ?? "",
-          description: existing.description, sizes: existing.sizes,
+          description: existing.description, tags: existing.tags ?? [],
+          tagsText: (existing.tags ?? []).join(", "), sizes: existing.sizes,
           sizesText: existing.sizes.join(", "), stock: existing.stock,
           featured: existing.featured, image: existing.image,
         }
@@ -65,13 +68,18 @@ export default function ProductForm({ existing }: { existing?: Product }) {
     setAiBusy(true);
     try {
       const s = await aiProductAssist({ name: form.name, team: form.team, category: form.category });
-      set({
-        name: s.name || form.name,
-        team: s.team || form.team,
-        category: s.category || form.category,
-        badge: form.badge || s.badge,
-        description: s.description || form.description,
-      });
+      // Functional update: apply every AI field (incl. description + tags)
+      // against the latest form state, not the click-time snapshot.
+      setForm((f) => ({
+        ...f,
+        name: s.name || f.name,
+        team: s.team || f.team,
+        category: s.category || f.category,
+        badge: f.badge || s.badge,
+        description: s.description || f.description,
+        tags: s.tags.length ? s.tags : f.tags,
+        tagsText: s.tags.length ? s.tags.join(", ") : f.tagsText,
+      }));
       toast.success("Filled in with AI", { description: "Review the name and description and adjust as needed." });
     } catch (e) {
       if (e instanceof AiNotConfiguredError) {
@@ -114,9 +122,11 @@ export default function ProductForm({ existing }: { existing?: Product }) {
     e.preventDefault();
     setSaving(true);
     setFormError("");
+    const { sizesText: _sizesText, tagsText, ...rest } = form;
     const data: ProductInput = {
-      ...form,
+      ...rest,
       sizes: form.sizesText.split(",").map((s) => s.trim()).filter(Boolean),
+      tags: tagsText.split(",").map((t) => t.trim()).filter(Boolean),
     };
     try {
       if (existing) await updateProduct(existing.id, data);
@@ -235,18 +245,25 @@ export default function ProductForm({ existing }: { existing?: Product }) {
                 placeholder="Premium fan version jersey — breathable fabric, regular fit…"
               />
             </Field>
+            <Field label="Tags" hint="Comma separated search tags — AI Fill writes these too" className="sm:col-span-2">
+              <input
+                value={form.tagsText}
+                onChange={(e) => set({ tagsText: e.target.value })}
+                className={inputCls} placeholder="real madrid, home jersey, fan version"
+              />
+            </Field>
           </Section>
         </div>
 
         {/* ---- Right: photo + live preview (sticky on desktop) ---- */}
-        <div className="space-y-6 xl:sticky xl:top-24">
+        <div className="min-w-0 space-y-6 xl:sticky xl:top-6">
           <Card className="overflow-hidden">
             <CardHeader title="Product Photo *" subtitle="Square photos look best on the shop" />
             <div className="px-5 py-5">
               {form.image ? (
                 <div className="relative overflow-hidden rounded-2xl border border-black/[0.07] bg-sand">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={form.image} alt="Product preview" className="aspect-square w-full object-cover" />
+                  <img src={imgSrc(form.image)} onError={onImgError} alt="Product preview" className="aspect-square w-full object-cover" />
                   {form.badge && (
                     <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-white">
                       {form.badge}

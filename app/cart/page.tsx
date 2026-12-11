@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, Truck } from "../../components/icons";
 import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { useSiteSettings } from "@/lib/settings";
 import { AnimatePresence, motion, EASE } from "@/components/motion";
 import {
@@ -29,11 +30,11 @@ export default function CartPage() {
       {!ready ? (
         <p className="py-16 text-center text-ink/50">Loading cart…</p>
       ) : cart.length === 0 ? (
-        <div className="mx-auto mt-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-6 py-14 text-center shadow-card">
+        <div className="mx-auto mb-24 mt-10 max-w-lg rounded-3xl border border-dashed border-black/15 bg-white px-4 py-14 text-center shadow-card sm:px-6">
           <ShoppingBag size={44} className="mx-auto text-brand/40" />
           <p className="mt-4 font-display text-xl font-extrabold">Your cart is empty</p>
           <p className="mt-2 text-sm text-ink/60">Your next favourite jersey is one tap away.</p>
-          <Link href="/shop" className="mt-6 inline-block rounded-xl bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark">
+          <Link href="/shop" className="mt-6 inline-block max-w-full break-words rounded-xl bg-brand px-5 py-3 text-center font-bold leading-snug text-white transition hover:bg-brand-dark sm:px-6">
             Shop Jerseys
           </Link>
         </div>
@@ -57,7 +58,7 @@ export default function CartPage() {
                   >
                     <Link href={p.slug ? `/product/${p.slug}` : "/custom-jersey"} className="shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.image} alt={p.name} className="h-24 w-24 rounded-xl object-cover" />
+                      <img src={imgSrc(p.image)} onError={onImgError} alt={p.name} className="h-24 w-24 rounded-xl object-cover" />
                     </Link>
                     <div className="min-w-0 flex-1">
                       <Link href={p.slug ? `/product/${p.slug}` : "/custom-jersey"} className="line-clamp-2 font-semibold leading-snug hover:text-brand">
@@ -116,7 +117,7 @@ export default function CartPage() {
               <p className="flex justify-between text-ink/60"><span>Delivery</span><span>Calculated at checkout</span></p>
             </div>
             <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} className="mt-5">
-              <Link href="/checkout" className="block rounded-xl bg-accent py-3.5 text-center font-bold text-white shadow transition hover:bg-accent-dark">
+              <Link href="/checkout" className="block min-w-0 max-w-full break-words rounded-xl bg-accent px-4 py-3.5 text-center font-bold leading-snug text-white shadow transition hover:bg-accent-dark">
                 Proceed to Checkout
               </Link>
             </motion.div>

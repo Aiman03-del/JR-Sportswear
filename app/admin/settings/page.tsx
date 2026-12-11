@@ -236,7 +236,7 @@ export default function AdminSettingsPage() {
 
         <div className="sticky bottom-4 flex justify-end">
           <button type="submit" disabled={saving || settingsLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-bold text-white shadow-lift transition hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 disabled:opacity-60">
+            className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-accent px-5 py-3 text-center text-sm font-bold leading-snug text-white shadow-lift transition hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 disabled:opacity-60 sm:px-6">
             {saving
               ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Saving…</>
               : <><Save size={16} aria-hidden /> Save Settings</>}

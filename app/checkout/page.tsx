@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useShop } from "@/lib/store";
 import { taka, type Order } from "@/lib/types";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { createOrder, getMyProfile } from "@/lib/api";
 import { useAuth, userDisplayName } from "@/lib/auth";
 import { toast } from "sonner";
@@ -164,7 +165,7 @@ export default function CheckoutPage() {
               return (
                 <div key={c.productId + c.size} className="flex items-center gap-3 text-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.image} alt={p.name} className="h-12 w-12 rounded-lg object-cover" />
+                  <img src={imgSrc(p.image)} onError={onImgError} alt={p.name} className="h-12 w-12 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-1 font-medium">{p.name}</p>
                     <p className="text-xs text-ink/50">Size {c.size} × {c.qty}</p>{c.custom && <p className="text-xs font-semibold text-accent">{c.custom.customization.summary}</p>}
@@ -180,7 +181,7 @@ export default function CheckoutPage() {
             <p className="flex justify-between text-lg font-extrabold text-brand"><span>Total</span><span>{taka(total)}</span></p>
           </div>
           {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{error}</p>}
-          <button disabled={placing || blocked} className="mt-5 w-full rounded-xl bg-accent py-3.5 shadow font-bold text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60">
+          <button disabled={placing || blocked} className="mt-5 w-full min-w-0 max-w-full break-words rounded-xl bg-accent px-4 py-3.5 text-center font-bold leading-snug text-white shadow transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60">
             {blocked ? "Account blocked" : placing ? "Placing order…" : `Place Order — ${taka(total)}`}
           </button>
           <p className="mt-3 text-center text-xs text-ink/50">We call to confirm your order before dispatch.</p>

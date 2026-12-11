@@ -7,6 +7,7 @@ import { taka } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
 import ProductReviews from "@/components/ProductReviews";
 import { categoryHref } from "@/lib/site";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
 export default function ProductDetail({ slug }: { slug: string }) {
@@ -45,7 +46,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
           className="group relative overflow-hidden rounded-3xl border border-black/[0.06] bg-[#eceae4] shadow-card lg:min-h-[660px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={product.image} alt={product.name}
+          <img src={imgSrc(product.image)} onError={onImgError} alt={product.name}
             className="aspect-square w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full" />
           {off > 0 && (
             <span className="absolute left-4 top-4 rounded-full bg-accent px-3 py-1 text-sm font-extrabold text-white shadow">
@@ -99,7 +100,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
             </div>
             <motion.button whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.97 }}
               onClick={() => addToCart(product.id, size || product.sizes[1] || product.sizes[0] || "L", qty)} disabled={product.stock === 0}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 font-bold text-white shadow transition-colors hover:bg-accent-dark disabled:opacity-50">
+              className="flex min-w-0 max-w-full flex-1 flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-accent px-4 py-3.5 text-center text-sm font-bold leading-snug text-white shadow transition-colors hover:bg-accent-dark disabled:opacity-50 sm:px-6 sm:text-base">
               <ShoppingCart size={19} /> Add to Cart — {taka(product.price * qty)}
             </motion.button>
             <motion.button whileTap={{ scale: 0.88 }} onClick={() => toggleWishlist(product.id)} aria-label="Toggle wishlist"

@@ -89,13 +89,13 @@ export default function MyOrdersPage() {
         >
           <Link
             href="/shop"
-            className="slash inline-flex items-center gap-2 bg-accent py-3 pl-6 pr-8 text-sm font-black uppercase tracking-wide text-white transition hover:bg-accent-dark"
+            className="slash inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words bg-accent py-3 pl-5 pr-7 text-center text-[13px] font-black uppercase leading-snug tracking-wide text-white transition hover:bg-accent-dark sm:pl-6 sm:pr-8 sm:text-sm"
           >
             <ShoppingBag size={16} aria-hidden /> Shop Jerseys
           </Link>
           <Link
             href="/track"
-            className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-6 py-3 text-sm font-bold transition hover:border-cyan"
+            className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words rounded-full border border-black/15 bg-white px-5 py-3 text-center text-sm font-bold leading-snug transition hover:border-cyan sm:px-6"
           >
             <Truck size={16} aria-hidden /> Track Order
           </Link>

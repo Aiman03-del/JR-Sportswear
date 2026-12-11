@@ -54,7 +54,7 @@ function Tracker() {
         <input value={phone} onChange={(e) => setPhone(e.target.value)} required
           placeholder="Mobile number" className={input} aria-label="Mobile number" />
         <button disabled={loading}
-          className="rounded-xl bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark disabled:opacity-60">
+          className="min-w-0 max-w-full break-words rounded-xl bg-brand px-5 py-3 text-center font-bold leading-snug text-white transition hover:bg-brand-dark disabled:opacity-60 sm:px-6">
           {loading ? "Searching…" : "Track"}
         </button>
       </form>

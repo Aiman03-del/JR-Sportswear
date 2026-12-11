@@ -1,10 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays, ChevronDown, Mail, MapPin, Phone, Search, SearchX, ShoppingBag, User, Wallet,
+  CalendarDays, ChevronDown, Loader2, Mail, MapPin, Phone, Search, SearchX, ShoppingBag, Trash2, User, Wallet,
 } from "../../../components/icons";
 import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from "@/lib/types";
-import { fetchOrdersPage, updateOrderStatus } from "@/lib/api";
+import { deleteOrder, fetchOrdersPage, updateOrderStatus } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import Pagination from "@/components/admin/Pagination";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { AppSelect } from "@/components/ui/app-select";
@@ -14,6 +19,9 @@ import { toast } from "sonner";
 type Filter = "all" | OrderStatus;
 
 export default function AdminOrdersPage() {
+  const { isAdmin } = useAuth(); // delete is admin-only, never staff
+  const [toDelete, setToDelete] = useState<Order | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,6 +65,24 @@ export default function AdminOrdersPage() {
       setError(msg);
       toast.error("Status update failed", { description: msg });
       load();
+    }
+  };
+
+  const removeOrder = async () => {
+    if (!toDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteOrder(toDelete.id);
+      toast.success("Order deleted", { description: `${toDelete.code} has been permanently removed.` });
+      setToDelete(null);
+      if (orders.length === 1 && page > 1) setPage(page - 1);
+      else load();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not delete the order.";
+      setError(msg);
+      toast.error("Delete failed", { description: msg });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -189,6 +215,17 @@ export default function AdminOrdersPage() {
                         options={ORDER_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))}
                       />
                     </label>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setToDelete(o)}
+                        aria-label={`Delete order ${o.code}`}
+                        title="Delete order (admin only)"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100"
+                      >
+                        <Trash2 size={15} aria-hidden /> Delete
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -302,6 +339,26 @@ export default function AdminOrdersPage() {
           />
         </Card>
       </div>
+
+      <AlertDialog open={toDelete !== null} onOpenChange={(open) => { if (!open && !deleting) setToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this order?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {toDelete ? <>Order {toDelete.code} ({toDelete.customer}, {taka(toDelete.total)}) will be permanently deleted. This cannot be undone.</> : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => { e.preventDefault(); removeOrder(); }}
+            >
+              {deleting ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Deleting…</> : "Delete order"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

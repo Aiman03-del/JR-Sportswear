@@ -69,18 +69,23 @@ export default function Header() {
   return (
     <header className={`sticky top-0 z-40 transition-shadow duration-300 ${scrolled ? "shadow-[0_10px_30px_-12px_rgba(6,35,27,.45)]" : ""}`}>
       {/* Announcement marquee */}
-      <div className="overflow-hidden bg-gradient-to-r from-cyan-dark via-accent to-gold py-1.5 text-white">
-        <div className="animate-marquee flex w-max items-center gap-10 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em]">
-          {[...TICKER, ...TICKER].map((t, i) => (
-            <span key={i} className="flex items-center gap-10">
-              {t} <span className="h-1 w-1 rounded-full bg-gold" />
-            </span>
+      <div className="marquee-mask relative max-w-full overflow-hidden bg-gradient-to-r from-cyan-dark via-accent to-gold py-1.5 text-white">
+        <div className="animate-marquee flex w-max max-w-none items-center whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em]">
+          {[0, 1].map((copy) => (
+            <div key={copy} aria-hidden={copy === 1 || undefined}
+              className="flex shrink-0 items-center gap-10 pl-4 pr-6">
+              {TICKER.map((t, i) => (
+                <span key={i} className="flex shrink-0 items-center gap-10">
+                  {t} <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-gold" />
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
 
       <div className="bg-brand text-white">
-        <div className={`mx-auto flex max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-4 transition-all duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
+        <div className={`mx-auto flex w-full min-w-0 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-4 transition-all duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
           <button className="rounded-lg p-1.5 transition hover:bg-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X /> : <Menu />}
           </button>
@@ -98,7 +103,7 @@ export default function Header() {
               </button>
             </div>
           </form>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex min-w-0 shrink items-center gap-1 sm:gap-2">
             <Link href="/track" className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-white/10 sm:flex">
               <PackageSearch size={20} /> <span className="hidden xl:inline">Track</span>
             </Link>
@@ -109,14 +114,14 @@ export default function Header() {
               )}
             </Link>
             {!authLoading && !user && (
-              <Link href="/login" className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-bold text-brand sm:px-3.5 shadow transition hover:bg-brand-light">
+              <Link href="/login" className="flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-bold text-brand shadow transition hover:bg-brand-light sm:px-3.5">
                 <User size={16} /> Login
               </Link>
             )}
             {!authLoading && user && (
-              <div className="relative">
+              <div className="relative min-w-0">
                 <button onClick={() => setAccountOpen(!accountOpen)} aria-haspopup="menu" aria-expanded={accountOpen}
-                  className="flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2.5 text-sm font-semibold transition hover:bg-white/10">
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2.5 text-sm font-semibold transition hover:bg-white/10">
                   {avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={avatar} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
@@ -132,28 +137,28 @@ export default function Header() {
                   {accountOpen && (
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl bg-white py-2 text-ink shadow-lift">
+                      className="absolute right-0 top-full z-[60] mt-2 w-56 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl bg-white py-2 text-ink shadow-lift ring-1 ring-black/10">
                       <p className="border-b border-black/5 px-4 pb-2.5 pt-1">
-                        <span className="block truncate text-sm font-bold">{displayName}</span>
-                        <span className="block truncate text-xs text-ink/55">{user.email}</span>
+                        <span className="block truncate text-sm font-bold" title={displayName}>{displayName}</span>
+                        <span className="block truncate text-xs text-ink/55" title={user.email ?? undefined}>{user.email}</span>
                       </p>
                       <Link href="/account" onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition hover:bg-brand-light">
-                        <User size={16} /> My Account
+                        className="flex min-w-0 items-center gap-2.5 px-4 py-2.5 text-sm font-medium leading-snug transition hover:bg-brand-light">
+                        <User size={16} className="shrink-0" /> <span className="min-w-0 break-words">My Account</span>
                       </Link>
                       <Link href="/account/orders" onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition hover:bg-brand-light">
-                        <PackageSearch size={16} /> My Orders
+                        className="flex min-w-0 items-center gap-2.5 px-4 py-2.5 text-sm font-medium leading-snug transition hover:bg-brand-light">
+                        <PackageSearch size={16} className="shrink-0" /> <span className="min-w-0 break-words">My Orders</span>
                       </Link>
                       {(isAdmin || isStaff) && (
                         <Link href="/admin" onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-red-50">
-                          <LayoutDashboard size={16} /> {isStaff ? "Staff Panel" : "Admin Panel"}
+                          className="flex min-w-0 items-center gap-2.5 px-4 py-2.5 text-sm font-bold leading-snug text-accent transition hover:bg-red-50">
+                          <LayoutDashboard size={16} className="shrink-0" /> <span className="min-w-0 break-words">{isStaff ? "Staff Panel" : "Admin Panel"}</span>
                         </Link>
                       )}
                       <button onClick={onSignOut}
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium transition hover:bg-red-50 hover:text-accent">
-                        <LogOut size={16} /> Logout
+                        className="flex w-full min-w-0 items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium leading-snug transition hover:bg-red-50 hover:text-accent">
+                        <LogOut size={16} className="shrink-0" /> <span className="min-w-0 break-words">Logout</span>
                       </button>
                     </motion.div>
                   )}
@@ -220,8 +225,8 @@ export default function Header() {
               ))}
               {!authLoading && !user && (
                 <div className="flex gap-2.5 py-3.5">
-                  <Link href="/login" onClick={() => setOpen(false)} className="flex-1 rounded-lg bg-brand py-2.5 text-center text-sm font-bold text-white">Login</Link>
-                  <Link href="/signup" onClick={() => setOpen(false)} className="flex-1 rounded-lg border border-black/20 py-2.5 text-center text-sm font-bold">Create Account</Link>
+                  <Link href="/login" onClick={() => setOpen(false)} className="min-w-0 flex-1 break-words rounded-lg bg-brand px-2 py-2.5 text-center text-sm font-bold leading-snug text-white">Login</Link>
+                  <Link href="/signup" onClick={() => setOpen(false)} className="min-w-0 flex-1 break-words rounded-lg border border-black/20 px-2 py-2.5 text-center text-sm font-bold leading-snug">Create Account</Link>
                 </div>
               )}
               {!authLoading && user && (
@@ -234,8 +239,8 @@ export default function Header() {
                       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-black text-white">{displayName.slice(0, 1).toUpperCase()}</span>
                     )}
                     <span className="min-w-0">
-                      <span className="block truncate font-bold">{displayName}</span>
-                      <span className="block truncate text-xs text-ink/55">{user.email}</span>
+                      <span className="block truncate font-bold" title={displayName}>{displayName}</span>
+                      <span className="block truncate text-xs text-ink/55" title={user.email ?? undefined}>{user.email}</span>
                     </span>
                   </p>
                   <Link href="/account" onClick={() => setOpen(false)} className="block py-2.5 text-sm font-semibold">My Account</Link>

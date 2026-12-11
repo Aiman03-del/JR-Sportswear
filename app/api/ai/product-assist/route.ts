@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireTeam } from "@/lib/admin-server";
+import { parseAiSuggestion, type AiProductSuggestion } from "@/lib/ai-parse";
 
 // AI product assist (optional): polished name, description, badge and
 // team guess for a jersey, via Google Gemini's free tier.
@@ -18,14 +19,7 @@ const MODELS = [
 
 const requireAdmin = () => requireTeam(true); // admin or staff
 
-export interface AiProductSuggestion {
-  name: string;
-  team: string;
-  category: string;
-  badge: string;
-  description: string;
-  tags: string[];
-}
+export type { AiProductSuggestion };
 
 export async function POST(request: NextRequest) {
   const denied = await requireAdmin();
@@ -74,23 +68,38 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
   let lastError = "AI service is unavailable right now.";
   for (const model of MODELS) {
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.6,
-              responseMimeType: "application/json",
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25_000);
+      let res: Response;
+      try {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
             },
-          }),
-        }
-      );
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.6,
+                responseMimeType: "application/json",
+                maxOutputTokens: 1024,
+                // Gemini 2.5 "thinking" can eat the output budget and
+                // truncate the JSON (empty description). Turn it off;
+                // 2.0 models reject this field, so only send it there.
+                ...(model.includes("2.5")
+                  ? { thinkingConfig: { thinkingBudget: 0 } }
+                  : {}),
+              },
+            }),
+          }
+        );
+      } finally {
+        clearTimeout(timer);
+      }
       if (!res.ok) {
         const detail = await res.text().catch(() => "");
         lastError =
@@ -101,22 +110,14 @@ Return ONLY a JSON object (no markdown) with exactly these fields:
         break;
       }
       const data = await res.json();
-      const text: string =
-        data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
-      const parsed = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim());
-      const suggestion: AiProductSuggestion = {
-        name: String(parsed.name ?? name).trim() || name,
-        team: String(parsed.team ?? team).trim(),
-        category: ["Club Jerseys", "National Team", "Retro", "Shorts"].includes(parsed.category)
-          ? parsed.category
-          : category || "Club Jerseys",
-        badge: String(parsed.badge ?? "").trim().slice(0, 24),
-        description: String(parsed.description ?? "").trim(),
-        tags: Array.isArray(parsed.tags)
-          ? parsed.tags.map((t: unknown) => String(t).trim()).filter(Boolean).slice(0, 5)
-          : [],
-      };
-      return NextResponse.json({ suggestion });
+      const parts: Array<{ text?: string; thought?: boolean }> =
+        data?.candidates?.[0]?.content?.parts ?? [];
+      // Skip thought parts — joining them in breaks JSON parsing.
+      const text = parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+      const suggestion = parseAiSuggestion(text, { name, team, category });
+      if (suggestion) return NextResponse.json({ suggestion });
+      lastError = "AI returned an unreadable answer. Please try again.";
+      // fall through to the next model
     } catch (e) {
       lastError = e instanceof Error ? e.message : lastError;
     }

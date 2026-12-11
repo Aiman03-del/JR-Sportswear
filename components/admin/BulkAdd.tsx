@@ -14,6 +14,7 @@ import {
 import { aiProductAssist, AiNotConfiguredError } from "@/lib/ai-assist";
 import { btnBrand, btnGhost, btnPrimary, Card, CardHeader, inputCls, PageHeader } from "@/components/admin/ui";
 import { CategorySelect } from "./category-select";
+import { onImgError } from "@/lib/img-fallback";
 
 // Bulk add: drop many jersey photos (or import a CSV), fix names/prices
 // in editable rows, optionally let AI polish name/description, then
@@ -35,6 +36,7 @@ interface BulkRow {
   sizesText: string;
   badge: string;
   description: string;
+  tagsText: string;
   featured: boolean;
   status: RowStatus;
   progress: number; // 0-100 while publishing
@@ -48,7 +50,7 @@ const newId = () => `row-${Date.now()}-${seq++}`;
 const blankRow = (patch: Partial<BulkRow> = {}): BulkRow => ({
   id: newId(), file: null, preview: "", imageUrl: "", name: "", team: "",
   category: "Club Jerseys", price: "", oldPrice: "", stock: "10",
-  sizesText: "M, L, XL, XXL", badge: "", description: "", featured: false,
+  sizesText: "M, L, XL, XXL", badge: "", description: "", tagsText: "", featured: false,
   status: "idle", progress: 0, error: "", aiBusy: false, ...patch,
 });
 
@@ -139,6 +141,7 @@ export default function BulkAdd() {
         category: s.category || row.category,
         badge: row.badge || s.badge,
         description: s.description || row.description,
+        tagsText: s.tags.length ? s.tags.join(", ") : row.tagsText,
         aiBusy: false,
       });
       return true;
@@ -210,6 +213,7 @@ export default function BulkAdd() {
           price: Number(row.price),
           oldPrice: Number(row.oldPrice) || undefined,
           badge: row.badge, description: row.description,
+          tags: row.tagsText.split(",").map((t) => t.trim()).filter(Boolean),
           sizes: row.sizesText.split(",").map((s) => s.trim()).filter(Boolean),
           stock: Number(row.stock) || 0, featured: row.featured, image,
         });
@@ -380,7 +384,7 @@ export default function BulkAdd() {
                       <div className="relative h-24 w-24 overflow-hidden rounded-2xl border border-black/[0.07] bg-sand lg:h-32 lg:w-32">
                         {row.preview ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={row.preview} alt={row.name || "Product"} className="h-full w-full object-cover" />
+                          <img src={row.preview} onError={onImgError} alt={row.name || "Product"} className="h-full w-full object-cover" />
                         ) : (
                           <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink/35">
                             <ImagePlus size={24} aria-hidden />
@@ -466,6 +470,15 @@ export default function BulkAdd() {
                           <span className="flex items-center gap-1 text-[13px] font-bold">
                             <Star size={13} className="text-amber-500" aria-hidden /> Featured
                           </span>
+                        </label>
+                        <label className="sm:col-span-2 xl:col-span-4">
+                          <span className={labelCls}>Tags (comma separated)</span>
+                          <input
+                            value={row.tagsText}
+                            onChange={(e) => patchRow(row.id, { tagsText: e.target.value })}
+                            className={smallInput}
+                            placeholder="AI Fill writes search tags here"
+                          />
                         </label>
                         <label className="sm:col-span-2 xl:col-span-4">
                           <span className={labelCls}>Description</span>

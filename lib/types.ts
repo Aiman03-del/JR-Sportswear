@@ -12,6 +12,7 @@ export interface Product {
   oldPrice?: number;
   badge?: string;
   description: string;
+  tags?: string[];
   sizes: string[];
   stock: number;
   featured: boolean;

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function ShopPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-28 pt-12 sm:px-6 sm:pb-32 sm:pt-16">
       <PageHead
         eyebrow="The Collection"
         title="Shop Jerseys"

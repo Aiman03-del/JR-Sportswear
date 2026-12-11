@@ -31,6 +31,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,9 +45,14 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
     setMsgs(next);
     setInput("");
     setBusy(true);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 15_000);
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 35_000);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
@@ -73,7 +79,10 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
         text: `Sorry, there was a connection problem. Please contact us: ${settings.phone}`,
       }]);
     } finally {
+      clearTimeout(slowTimer);
+      clearTimeout(abortTimer);
       setBusy(false);
+      setSlow(false);
     }
   }
 
@@ -110,7 +119,9 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
         {busy && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-sm text-ink/60 shadow-sm">
-              <span className="motion-safe:animate-pulse">Typing…</span>
+              <span className="motion-safe:animate-pulse">
+                {slow ? "Still typing… this is taking a little longer than usual, please wait." : "Typing…"}
+              </span>
             </div>
           </div>
         )}

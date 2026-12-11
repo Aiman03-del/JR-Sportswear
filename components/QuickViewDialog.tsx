@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 
 /** Customer-facing quick-view modal (shadcn Dialog) from the product card. */
 export default function QuickViewDialog({
@@ -33,7 +34,8 @@ export default function QuickViewDialog({
           <div className="relative bg-[#eceae4]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={product.image}
+              src={imgSrc(product.image)}
+              onError={onImgError}
               alt={product.name}
               className="aspect-square h-full w-full object-cover sm:rounded-l-3xl"
             />

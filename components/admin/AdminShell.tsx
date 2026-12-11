@@ -18,8 +18,9 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 // render. Layer 2: this client guard. Layer 3: Supabase RLS admin-only
 // writes. Only the admin accounts may manage the store.
 //
-// Layout: fixed dark sidebar on desktop, slide-in drawer on mobile,
-// sticky topbar with breadcrumb + product search + admin identity.
+// Layout: desktop (>=1024px) sidebar is a full-height (100dvh) flex column
+// that never scrolls with the page; the main column scrolls separately.
+// Mobile (<1024px): slide-in drawer, min(320px, 85vw), internal scroll.
 
 const NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -125,7 +126,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
 
   if (authLoading)
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-brand-dark px-4">
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 overflow-x-hidden bg-brand-dark px-4">
         <Logo href={null} />
         <p className="flex items-center gap-2 text-sm font-semibold text-white/75">
           <Loader2 size={16} className="animate-spin" aria-hidden /> Checking your login…
@@ -135,12 +136,12 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
 
   if (!user || (!isAdmin && !isStaff))
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-dark px-4 py-12">
+      <div className="flex min-h-[100dvh] items-center justify-center overflow-x-hidden bg-brand-dark px-4 py-12">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 26 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="grid w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-[1fr_1.1fr]"
+          className="grid w-full min-w-0 max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-[1fr_1.1fr]"
         >
           <div className="relative hidden md:block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -150,25 +151,27 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
               Manage your jersey store — products, orders and sales in one place.
             </p>
           </div>
-          <div className="p-8">
+          <div className="min-w-0 p-5 sm:p-8">
             <div className="flex justify-center"><Logo dark href={null} /></div>
             <h1 className="mt-3 text-center text-sm font-semibold uppercase tracking-wider text-ink/50">Admin Panel</h1>
             {!user ? (
               <>
-                <p className="mt-4 text-center text-sm leading-relaxed text-ink/65">
-                  Log in with an admin account (<b>{ADMIN_EMAILS.join(" / ")}</b>) using Google or email to manage the store.
+                <p className="mt-4 break-words text-center text-sm leading-relaxed text-ink/65">
+                  Log in with an admin account (
+                  <b className="[overflow-wrap:anywhere]">{ADMIN_EMAILS.join(" / ")}</b>
+                  ) using Google or email to manage the store.
                 </p>
                 {authError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-accent">{authError}</p>}
                 <button
                   onClick={onGoogle}
                   disabled={googleBusy}
-                  className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-black/15 bg-white py-3 font-bold shadow-sm transition hover:border-black/30 hover:shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-60"
+                  className="mt-6 flex w-full min-w-0 flex-wrap items-center justify-center gap-3 break-words rounded-xl border border-black/15 bg-white px-4 py-3 text-center font-bold leading-snug shadow-sm transition hover:border-black/30 hover:shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:opacity-60"
                 >
                   <GoogleIcon /> {googleBusy ? "Opening Google…" : "Continue with Google"}
                 </button>
                 <Link
                   href={`/login?next=${encodeURIComponent(pathname)}`}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
+                  className="mt-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-brand px-4 py-3 text-center font-bold leading-snug text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
                 >
                   <Mail size={17} /> Log in with Email
                 </Link>
@@ -182,12 +185,14 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
               <>
                 <p className="mt-5 flex gap-2.5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-accent">
                   <ShieldAlert size={19} className="shrink-0" />
-                  <span>
-                    <b>{user.email}</b> is not authorized for the admin panel.
-                    Only <b>{ADMIN_EMAILS.join(" / ")}</b> can manage this store.
+                  <span className="min-w-0 break-words leading-relaxed">
+                    <b className="[overflow-wrap:anywhere]">{user.email}</b>{" "}
+                    is not authorized for the admin panel. Only{" "}
+                    <b className="[overflow-wrap:anywhere]">{ADMIN_EMAILS.join(" / ")}</b>{" "}
+                    can manage this store.
                   </span>
                 </p>
-                <button onClick={logout} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30">
+                <button onClick={logout} className="mt-5 flex w-full min-w-0 flex-wrap items-center justify-center gap-2 break-words rounded-xl bg-brand px-4 py-3 text-center font-bold leading-snug text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30">
                   <LogOut size={17} /> Sign out and use the admin account
                 </button>
                 <Link href="/account" className="mt-4 block text-center text-sm font-semibold text-brand hover:underline">
@@ -217,9 +222,9 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
     );
 
   const sidebar = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       {/* Brand */}
-      <div className="border-b border-white/10 px-5 pb-5 pt-6">
+      <div className="shrink-0 border-b border-white/10 px-5 pb-5 pt-6">
         <Logo href={null} />
         <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white/80">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -228,7 +233,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin">
+      <nav className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4" aria-label="Admin">
         <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Menu</p>
         <ul className="space-y-1">
           {NAV.filter((n) => isAdmin || !n.adminOnly).map(({ label, href, icon: Icon }) => {
@@ -238,18 +243,18 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                  className={`group relative flex min-w-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60 ${
                     active
                       ? "bg-white text-brand-dark shadow"
                       : "text-white/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   {active && (
-                    <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />
+                    <span aria-hidden className="absolute left-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-accent" />
                   )}
-                  <Icon size={18} className={active ? "text-accent" : "text-white/55 group-hover:text-white"} aria-hidden />
-                  {label}
-                  {active && <ChevronRight size={15} className="ml-auto text-ink/35" aria-hidden />}
+                  <Icon size={18} className={`shrink-0 ${active ? "text-accent" : "text-white/55 group-hover:text-white"}`} aria-hidden />
+                  <span className="min-w-0 truncate">{label}</span>
+                  {active && <ChevronRight size={15} className="ml-auto shrink-0 text-ink/35" aria-hidden />}
                 </Link>
               </li>
             );
@@ -259,20 +264,21 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
         <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Store</p>
         <Link
           href="/"
-          className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="flex min-w-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
         >
-          <Store size={18} className="text-white/55" aria-hidden /> View Storefront
-          <ExternalLink size={13} className="ml-auto text-white/40" aria-hidden />
+          <Store size={18} className="shrink-0 text-white/55" aria-hidden />
+          <span className="min-w-0 truncate">View Storefront</span>
+          <ExternalLink size={13} className="ml-auto shrink-0 text-white/40" aria-hidden />
         </Link>
       </nav>
 
       {/* Admin identity + sign out */}
-      <div className="border-t border-white/10 p-4">
-        <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] px-3.5 py-3">
+      <div className="shrink-0 border-t border-white/10 p-4">
+        <div className="flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-white/[0.07] px-3.5 py-3">
           {avatarEl("h-10 w-10 text-sm")}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-white">{name}</span>
-            <span className="block truncate text-xs text-white/55">{user.email}</span>
+            <span className="block truncate text-sm font-bold text-white" title={name}>{name}</span>
+            <span className="block truncate text-xs text-white/55" title={user.email ?? undefined}>{user.email}</span>
           </span>
           <button
             onClick={logout}
@@ -288,9 +294,9 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
   );
 
   return (
-    <div className="min-h-screen bg-[#f3f1ea]">
-      {/* Desktop sidebar — fixed */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] bg-brand-dark text-white lg:block">
+    <div className="flex h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-[#f3f1ea]">
+      {/* Desktop sidebar — always visible, full height, own scroll */}
+      <aside className="z-40 hidden h-full w-[264px] shrink-0 overflow-hidden bg-brand-dark text-white lg:block">
         {sidebar}
       </aside>
 
@@ -309,11 +315,11 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
               className="fixed inset-0 z-40 bg-ink/55 backdrop-blur-[2px] lg:hidden"
             />
             <motion.aside
-              initial={reduce ? false : { x: -288 }}
+              initial={reduce ? false : { x: "-100%" }}
               animate={{ x: 0 }}
-              exit={reduce ? undefined : { x: -288 }}
+              exit={reduce ? undefined : { x: "-100%" }}
               transition={{ type: "tween", duration: reduce ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-brand-dark text-white shadow-2xl lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 h-[100dvh] w-[min(320px,85vw)] max-w-[85vw] overflow-hidden bg-brand-dark text-white shadow-2xl lg:hidden"
               aria-label="Admin menu"
             >
               <button
@@ -330,10 +336,10 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
       </AnimatePresence>
 
       {/* Main column */}
-      <div className="lg:pl-[264px]">
-        {/* Topbar */}
-        <header className="sticky top-0 z-30 border-b border-black/[0.07] bg-white/90 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Topbar — outside the scrolling content, always visible */}
+        <header className="z-30 shrink-0 border-b border-black/[0.07] bg-white/90 backdrop-blur">
+          <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1240px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
             <button
               onClick={() => setDrawerOpen(true)}
               aria-label="Open admin menu"
@@ -343,7 +349,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
               <Menu size={19} aria-hidden />
             </button>
 
-            <nav aria-label="Breadcrumb" className="min-w-0 shrink-0">
+            <nav aria-label="Breadcrumb" className="min-w-0 shrink">
               <ol className="flex items-center gap-1.5 text-sm">
                 <li className="hidden text-ink/45 sm:block">Admin</li>
                 {crumbs.map((c, i) => (
@@ -377,7 +383,7 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
 
             <Link
               href="/"
-              className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm font-bold text-brand shadow-sm transition hover:border-brand/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 md:ml-0"
+              className="ml-auto inline-flex min-w-0 shrink-0 flex-wrap items-center justify-center gap-2 break-words rounded-xl border border-black/10 bg-white px-3 py-2.5 text-center text-sm font-bold leading-snug text-brand shadow-sm transition hover:border-brand/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:px-3.5 md:ml-0"
             >
               <Store size={16} aria-hidden />
               <span className="hidden sm:inline">View site</span>
@@ -386,15 +392,16 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
             <div className="flex shrink-0 items-center gap-2.5 border-l border-black/[0.08] pl-3">
               {avatarEl("h-9 w-9 text-xs")}
               <span className="hidden min-w-0 xl:block">
-                <span className="block max-w-[150px] truncate text-sm font-bold leading-tight">{name}</span>
+                <span className="block max-w-[150px] truncate text-sm font-bold leading-tight" title={name}>{name}</span>
                 <span className="block text-xs leading-tight text-ink/50">Administrator</span>
               </span>
             </div>
           </div>
         </header>
 
-        {/* Content */}
-        <main className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        {/* Content — scrolls separately from the sidebar */}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <main className="mx-auto w-full min-w-0 max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           {!isSupabaseConfigured && (
             <div className="mb-6 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm leading-relaxed text-amber-900 shadow-card">
               <AlertTriangle className="mt-0.5 shrink-0" size={19} aria-hidden />
@@ -415,10 +422,13 @@ export default function AdminShellLayout({ children }: { children: ReactNode }) 
           >
             {children}
           </motion.div>
-          <footer className="mt-10 border-t border-black/[0.06] pt-5 text-center text-xs text-ink/40">
-            JR Sportswear Admin · Products and orders are stored in Supabase · Only {ADMIN_EMAILS.join(" / ")} can sign in here
+          <footer className="mt-10 break-words border-t border-black/[0.06] px-2 pt-5 text-center text-xs leading-relaxed text-ink/40">
+            JR Sportswear Admin · Products and orders are stored in Supabase · Only{" "}
+            <span className="[overflow-wrap:anywhere]">{ADMIN_EMAILS.join(" / ")}</span>{" "}
+            can sign in here
           </footer>
         </main>
+        </div>
       </div>
     </div>
   );

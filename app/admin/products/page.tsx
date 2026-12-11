@@ -10,6 +10,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { taka, type Product } from "@/lib/types";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { deleteProduct, fetchProducts, fetchProductsPage } from "@/lib/api";
 import Pagination from "@/components/admin/Pagination";
 import { CategorySelect } from "@/components/admin/category-select";
@@ -206,7 +207,7 @@ function ProductsInner() {
                       <td className="px-5 py-3">
                         <span className="flex items-center gap-3.5">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-xl border border-black/[0.06] bg-sand object-cover" />
+                          <img src={imgSrc(p.image)} onError={onImgError} alt="" className="h-12 w-12 shrink-0 rounded-xl border border-black/[0.06] bg-sand object-cover" />
                           <span className="min-w-0">
                             <Link href={`/product/${p.slug}`} className="flex items-center gap-1.5 font-semibold hover:text-brand">
                               <span className="line-clamp-1">{p.name}</span>
@@ -243,7 +244,7 @@ function ProductsInner() {
                 <li key={p.id} className="px-5 py-4">
                   <div className="flex items-start gap-3.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-xl border border-black/[0.06] bg-sand object-cover" />
+                    <img src={imgSrc(p.image)} onError={onImgError} alt="" className="h-16 w-16 shrink-0 rounded-xl border border-black/[0.06] bg-sand object-cover" />
                     <div className="min-w-0 flex-1">
                       <Link href={`/product/${p.slug}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand">
                         {p.name}

@@ -59,12 +59,19 @@ export function FaqList() {
       : []),
   ];
 
-  const all = [...auto, ...custom.map((f) => ({ q: f.question, a: f.answer }))];
+  // Auto FAQs first, then admin custom FAQs (skip exact duplicates).
+  const seen = new Set(auto.map((f) => f.q.trim().toLowerCase()));
+  const all = [
+    ...auto,
+    ...custom
+      .filter((f) => f.question.trim() && f.answer.trim() && !seen.has(f.question.trim().toLowerCase()))
+      .map((f) => ({ q: f.question, a: f.answer })),
+  ];
 
   return (
     <>
-      {all.map((f) => (
-        <section key={f.q} className="rounded-2xl border border-black/[0.06] bg-white p-6 shadow-card">
+      {all.map((f, i) => (
+        <section key={`${i}-${f.q}`} className="rounded-2xl border border-black/[0.06] bg-white p-6 shadow-card">
           <h2>{f.q}</h2>
           <p className="mt-2 whitespace-pre-line">{f.a}</p>
         </section>

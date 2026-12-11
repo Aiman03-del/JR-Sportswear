@@ -23,14 +23,14 @@ const input =
   "w-full rounded-lg border border-black/15 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand disabled:opacity-60";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const { configured, user, loading: authLoading, isAdmin, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const { configured, user, loading: authLoading, isAdmin, signInWithGoogle, signInWithEmail, signUpWithEmail, resendConfirmation } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"), mode === "login" ? "/account" : "/account");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"google" | "email" | null>(null);
+  const [busy, setBusy] = useState<"google" | "email" | "resend" | null>(null);
   const [error, setError] = useState(() => params.get("error") || "");
   const [notice, setNotice] = useState("");
   const isLogin = mode === "login";
@@ -61,6 +61,26 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   };
 
   const onGoogle = () => run("google", () => signInWithGoogle(next));
+
+  const onResend = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error("Enter your email first", { description: "Type the email you signed up with, then resend." });
+      return;
+    }
+    setBusy("resend");
+    try {
+      await resendConfirmation(email, next);
+      setError("");
+      setNotice("Confirmation email sent again. Open it, confirm your email, then log in. Check spam/junk too.");
+      toast.success("Confirmation email resent", { description: "Check your inbox and spam folder." });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not resend the confirmation email.";
+      setError(msg);
+      toast.error("Could not resend", { description: msg });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,7 +185,15 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-ink/60">
+        <p className="mt-5 text-center text-sm text-ink/60">
+          Didn&apos;t get the confirmation email?{" "}
+          <button type="button" onClick={onResend} disabled={!configured || busy !== null}
+            className="font-bold text-brand hover:underline disabled:cursor-not-allowed disabled:opacity-60">
+            {busy === "resend" ? "Resending…" : "Resend confirmation email"}
+          </button>
+        </p>
+
+        <p className="mt-4 text-center text-sm text-ink/60">
           {isLogin ? (
             <>New to JR Sportswear?{" "}
               <Link href={`/signup${nextQuery}`} className="font-bold text-brand hover:underline">Create an account</Link></>

@@ -7,6 +7,7 @@ import { taka } from "@/lib/types";
 import { useShop } from "@/lib/store";
 import { motion, fadeUp } from "./motion";
 import QuickViewDialog from "./QuickViewDialog";
+import { imgSrc, onImgError } from "@/lib/img-fallback";
 
 export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { addToCart, wishlist, toggleWishlist } = useShop();
@@ -29,7 +30,8 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
         <Link href={`/product/${product.slug}`} aria-label={product.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={product.image}
+            src={imgSrc(product.image)}
+            onError={onImgError}
             alt={product.name}
             loading="lazy"
             onLoad={() => setImgLoaded(true)}

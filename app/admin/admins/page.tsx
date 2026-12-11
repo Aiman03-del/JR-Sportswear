@@ -80,10 +80,10 @@ export default function AdminTeamPage() {
 
       <Card className="mt-6 p-5">
         <form onSubmit={add} className="flex flex-col gap-3 sm:flex-row">
-          <input className={`${inputCls} flex-1`} type="email" value={email}
+          <input className={`${inputCls} min-w-0 flex-1`} type="email" value={email}
             onChange={(e) => setEmail(e.target.value)} placeholder="member@gmail.com"
             aria-label="Team member email" />
-          <div className="sm:w-72">
+          <div className="min-w-0 sm:w-72">
             <AppSelect value={role} options={ROLE_OPTIONS} aria-label="Role"
               onValueChange={(v) => setRole(v as "admin" | "staff")} />
           </div>
@@ -114,17 +114,17 @@ export default function AdminTeamPage() {
                     <ShieldCheck size={18} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">
+                    <p className="truncate font-semibold" title={r.email}>
                       {r.email}
                       {isOwner && <span className="ml-2 rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-gold-dark">Owner</span>}
                       {isSelf && <span className="ml-2 text-xs font-bold text-ink/45">(You)</span>}
                     </p>
-                    <p className="text-xs text-ink/50">
+                    <p className="break-words text-xs leading-relaxed text-ink/50 [overflow-wrap:anywhere]">
                       {r.role === "admin" ? "Admin — full access" : "Staff — limited access"}
                       {r.addedBy && r.addedBy !== "seed" ? ` · added by ${r.addedBy}` : ""}
                     </p>
                   </div>
-                  <div className="w-40">
+                  <div className="w-40 min-w-0 max-w-full">
                     <AppSelect value={r.role} aria-label={`Role for ${r.email}`}
                       options={[
                         { value: "admin", label: "Admin" },
