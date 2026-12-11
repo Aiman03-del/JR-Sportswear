@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 // widget works before the key is added. Never invents prices/stock: the
 // model only sees provided settings + the live public product list.
 
-const MODELS = [process.env.GEMINI_MODEL || "gemini-2.5-flash", "gemini-2.0-flash"]
+const MODELS = [process.env.GEMINI_MODEL || "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
   .filter((m, i, a) => a.indexOf(m) === i);
 
 const hits = new Map<string, number[]>();
@@ -134,6 +134,7 @@ ${history ? `\nConversation so far:\n${history}` : ""}
 Customer: ${message}
 Assistant:`;
 
+  let lastStatus = 0;
   for (const model of MODELS) {
     try {
       const res = await fetch(
@@ -147,12 +148,12 @@ Assistant:`;
           }),
         }
       );
-      if (!res.ok) { if (res.status === 404) continue; return NextResponse.json({ reply: fallback(message, ctx), ai: false, aiError: res.status }); }
+      if (!res.ok) { lastStatus = res.status; if (res.status === 404) continue; return NextResponse.json({ reply: fallback(message, ctx), ai: false, aiError: res.status }); }
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
       if (text) return NextResponse.json({ reply: text.slice(0, 1500), ai: true });
       break;
     } catch { break; }
   }
-  return NextResponse.json({ reply: fallback(message, ctx), ai: false });
+  return NextResponse.json({ reply: fallback(message, ctx), ai: false, aiError: lastStatus });
 }
