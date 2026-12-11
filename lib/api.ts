@@ -458,6 +458,29 @@ export function notifyOrderEmail(order: Pick<Order, "code" | "phone">): void {
   } catch {}
 }
 
+/** Customer email on order status change. Fire-and-forget from the
+ *  admin UI (never blocks the status update); resolves with the server
+ *  result so the UI can toast whether the email actually went out.
+ *  The server verifies the team session and re-reads the order. */
+export async function notifyOrderStatusEmail(
+  order: Pick<Order, "id" | "status">
+): Promise<{ sent: boolean; configured: boolean; skipped?: string }> {
+  try {
+    const res = await fetch("/api/order-status-notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: order.id, status: order.status }),
+      keepalive: true,
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      sent?: number; configured?: boolean; skipped?: string;
+    };
+    return { sent: (data.sent ?? 0) > 0, configured: data.configured !== false, skipped: data.skipped };
+  } catch {
+    return { sent: false, configured: true };
+  }
+}
+
 const isMissingColumn = (
   e: { code?: string; message?: string } | null,
   cols: string

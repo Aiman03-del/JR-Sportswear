@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays, ChevronDown, ExternalLink, Loader2, Mail, MapPin, Phone, Save, Search, SearchX, ShoppingBag, Trash2, Truck, User, Wallet,
+  CalendarDays, ChevronDown, ExternalLink, Loader2, Mail, MapPin, MessageSquare, Phone, PhoneCall, Save, Search, SearchX, ShoppingBag, Trash2, Truck, User, Wallet, WhatsappIcon,
 } from "../../../components/icons";
 import { ORDER_STATUSES, statusLabel, taka, type Order, type OrderStatus } from "@/lib/types";
-import { deleteOrder, fetchOrdersPage, updateOrderCourier, updateOrderStatus } from "@/lib/api";
+import { deleteOrder, fetchOrdersPage, notifyOrderStatusEmail, updateOrderCourier, updateOrderStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -86,10 +86,24 @@ export default function AdminOrdersPage() {
   }, [load, query]);
 
   const changeStatus = async (order: Order, status: OrderStatus) => {
+    if (status === order.status) return;
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
     try {
       await updateOrderStatus(order.id, status);
       toast.success("Order status updated", { description: `${order.code} is now ${statusLabel(status)}.` });
+      // Email the customer (fire-and-forget; toast reports the result).
+      if (status !== "pending") {
+        void notifyOrderStatusEmail({ id: order.id, status }).then((res) => {
+          if (res.sent)
+            toast.success("Customer emailed", { description: `${order.code} ${statusLabel(status)} email sent to ${order.email}.` });
+          else if (res.skipped === "no_customer_email")
+            toast.info("No customer email", { description: `${order.code} has no email — use WhatsApp, call or SMS instead.` });
+          else if (!res.configured)
+            toast.info("Email not configured", { description: "SMTP env vars are not set, so no status email was sent." });
+          else if (!res.skipped)
+            toast.error("Status email failed", { description: `${order.code} status saved, but the customer email could not be sent.` });
+        });
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Could not update the order status.";
       setError(msg);
@@ -138,6 +152,23 @@ export default function AdminOrdersPage() {
     } finally {
       setSavingCourier(null);
     }
+  };
+
+  // Free customer contact: WhatsApp (wa.me, admin taps send — automatic
+  // WhatsApp needs a paid Business API), phone call, and SMS, all with a
+  // prefilled status message.
+  const contactLinks = (o: Order) => {
+    const digits = o.phone.replace(/\D/g, "");
+    const intl = digits.startsWith("0") ? `880${digits.slice(1)}` : digits;
+    const track = `${window.location.origin}/track?code=${encodeURIComponent(o.code)}`;
+    const msg =
+      `Hello ${o.customer}, your JR Sportswear order ${o.code} is now ${statusLabel(o.status)}. ` +
+      `Total ${taka(o.total)} (${o.payment}). Track your order: ${track}`;
+    return {
+      whatsapp: `https://wa.me/${intl}?text=${encodeURIComponent(msg)}`,
+      call: `tel:${o.phone}`,
+      sms: `sms:${o.phone}?body=${encodeURIComponent(msg)}`,
+    };
   };
 
   const toggleItems = (id: string) =>
@@ -395,6 +426,33 @@ export default function AdminOrdersPage() {
                       <p className="flex justify-between gap-4 border-t border-black/10 pt-2 font-extrabold text-brand">
                         <span>Total</span><span>{taka(o.total)}</span>
                       </p>
+                    </div>
+                  )}
+                  {open && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-black/[0.06] bg-white px-4 py-3.5">
+                      <p className="mr-1 text-sm font-bold">Contact customer</p>
+                      <IconTip label="WhatsApp customer (prefilled status message)">
+                        <a href={contactLinks(o).whatsapp} target="_blank" rel="noreferrer"
+                          aria-label={`WhatsApp ${o.customer} about order ${o.code}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#25d366] text-white transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200">
+                          <WhatsappIcon size={17} aria-hidden />
+                        </a>
+                      </IconTip>
+                      <IconTip label="Call customer">
+                        <a href={contactLinks(o).call}
+                          aria-label={`Call ${o.customer} at ${o.phone}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20">
+                          <PhoneCall size={16} aria-hidden />
+                        </a>
+                      </IconTip>
+                      <IconTip label="SMS customer (prefilled status message)">
+                        <a href={contactLinks(o).sms}
+                          aria-label={`SMS ${o.customer} about order ${o.code}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-white transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-pink-200">
+                          <MessageSquare size={16} aria-hidden />
+                        </a>
+                      </IconTip>
+                      <span className="text-xs text-ink/50">{o.phone}</span>
                     </div>
                   )}
                   {open && (
