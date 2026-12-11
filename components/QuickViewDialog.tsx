@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { IconTip } from "@/components/ui/tooltip";
+import ProductContactButtons from "@/components/ProductContactButtons";
 
 /** Customer-facing quick-view modal (shadcn Dialog) from the product card. */
 export default function QuickViewDialog({
@@ -110,6 +111,7 @@ export default function QuickViewDialog({
                 </Button>
               </IconTip>
             </div>
+            <ProductContactButtons product={product} />
             <Link
               href={`/product/${product.slug}`}
               onClick={() => onOpenChange(false)}

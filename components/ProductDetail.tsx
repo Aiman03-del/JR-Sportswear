@@ -6,6 +6,7 @@ import { useShop } from "@/lib/store";
 import { taka } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
 import ProductReviews from "@/components/ProductReviews";
+import ProductContactButtons from "@/components/ProductContactButtons";
 import { categoryHref } from "@/lib/site";
 import { imgSrc, onImgError } from "@/lib/img-fallback";
 import { Reveal, fadeUp, motion, stagger } from "@/components/motion";
@@ -115,6 +116,10 @@ export default function ProductDetail({ slug }: { slug: string }) {
                 <Heart size={19} aria-hidden className={wished ? "fill-accent text-accent" : ""} />
               </motion.button>
             </IconTip>
+          </motion.div>
+
+          <motion.div variants={fadeUp}>
+            <ProductContactButtons product={product} className="mt-4" />
           </motion.div>
 
           <motion.div variants={fadeUp} className="mt-8 grid gap-3.5 rounded-2xl border border-black/[0.06] bg-white p-5 text-sm shadow-card sm:grid-cols-2">
