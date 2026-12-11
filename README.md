@@ -311,3 +311,5 @@ sign in and manage everything; neither can be blocked. Configured via
 <!-- deploy trigger: GEMINI_API_KEY set -->
 
 <!-- redeploy 2 -->
+
+<!-- env activation -->
