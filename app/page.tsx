@@ -11,7 +11,7 @@ import ProductCard from "@/components/ProductCard";
 import { ProductGridSkeleton } from "@/components/storefront/ProductGridSkeleton";
 import { AnimatePresence, Reveal, fadeUp, motion, stagger } from "@/components/motion";
 
-import { CATEGORIES } from "@/lib/site";
+import { useCategories } from "@/lib/use-categories";
 import { toast } from "sonner";
 import { FaqAnswer } from "@/components/storefront/DeliveryInfo";
 
@@ -72,7 +72,7 @@ const TRUST = [
 export default function Home() {
   const [subscribed, setSubscribed] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const catCards = CATEGORIES;
+  const catCards = useCategories();
 
   return (
     <>

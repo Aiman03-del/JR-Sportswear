@@ -8,12 +8,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${base}/shop`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    ...CATEGORIES.map((c) => ({
-      url: `${base}/category/${c.slug}`,
-      lastModified: now,
-      changeFrequency: "daily" as const,
-      priority: 0.8,
-    })),
     { url: `${base}/custom-jersey`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
@@ -30,6 +24,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (url && anonKey) {
     try {
       const sb = createClient(url, anonKey);
+      const { data: catData } = await sb.from("categories")
+        .select("slug").eq("is_active", true).order("sort_order");
+      const catSlugs = catData?.length ? catData.map((c) => c.slug) : CATEGORIES.map((c) => c.slug);
+      for (const slug of catSlugs) {
+        routes.push({ url: `${base}/category/${slug}`, lastModified: now, changeFrequency: "daily", priority: 0.8 });
+      }
       const { data } = await sb.from("products").select("slug, created_at");
       for (const p of data ?? []) {
         if (p.slug) {
@@ -43,6 +43,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     } catch {
       // Sitemap still serves static routes without product entries.
+    }
+  }
+  if (!routes.some((r) => r.url.includes("/category/"))) {
+    for (const c of CATEGORIES) {
+      routes.push({ url: `${base}/category/${c.slug}`, lastModified: now, changeFrequency: "daily", priority: 0.8 });
     }
   }
   return routes;

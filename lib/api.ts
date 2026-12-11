@@ -1,7 +1,7 @@
 import { getSupabase, SUPABASE_NOT_CONFIGURED } from "./supabase";
 import { isImageKitConfigured, uploadToImageKit } from "./imagekit";
 import { slugify, type CartItem, type Coupon, type Order, type OrderStatus, type Product } from "./types";
-import { site } from "./site";
+import { CATEGORIES as DEFAULT_CATEGORIES, site } from "./site";
 
 // ---------------------------------------------------------------------------
 // All product/order data lives in Supabase. Nothing is seeded in code:
@@ -212,7 +212,7 @@ export async function deleteProduct(id: string): Promise<void> {
 export async function uploadImage(file: File, prefix = "product"): Promise<string> {
   if (isImageKitConfigured) {
     try {
-      const folder = prefix === "logo" ? "/jr-sportswear/logo" : "/jr-sportswear/products";
+      const folder = prefix === "logo" ? "/jr-sportswear/logo" : prefix === "category" ? "/jr-sportswear/categories" : "/jr-sportswear/products";
       return await uploadToImageKit(file, folder);
     } catch (e) {
       console.warn(
@@ -234,6 +234,7 @@ export async function uploadImage(file: File, prefix = "product"): Promise<strin
 
 export const uploadProductImage = (file: File) => uploadImage(file, "product");
 export const uploadSiteLogo = (file: File) => uploadImage(file, "logo");
+export const uploadCategoryImage = (file: File) => uploadImage(file, "category");
 
 // ------------------------------------------------------------- site settings
 export interface SiteSettings {
@@ -1151,4 +1152,92 @@ export async function getMyCoupons(email: string): Promise<Coupon[]> {
   } catch {
     return [];
   }
+}
+
+// ------------------------------------------------------------- categories
+
+export interface StoreCategory {
+  id?: string;
+  name: string;
+  slug: string;
+  note: string;
+  image: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export const defaultCategories: StoreCategory[] = DEFAULT_CATEGORIES.map((c, i) => ({
+  name: c.name, slug: c.slug, note: c.note, image: c.image, sortOrder: i, isActive: true,
+}));
+
+interface CategoryRow {
+  id: string; name: string; slug: string; note: string | null;
+  image_url: string | null; sort_order: number; is_active: boolean;
+}
+const toCategory = (r: CategoryRow): StoreCategory => ({
+  id: r.id, name: r.name, slug: r.slug, note: r.note ?? "",
+  image: r.image_url || "/images/hero.jpg",
+  sortOrder: r.sort_order ?? 0, isActive: r.is_active !== false,
+});
+
+/** Active categories for storefront; lib/site.ts defaults until delta runs. */
+export async function fetchCategories(): Promise<StoreCategory[]> {
+  const sb = getSupabase();
+  if (!sb) return defaultCategories;
+  const { data, error } = await sb.from("categories").select("*")
+    .eq("is_active", true).order("sort_order").order("created_at");
+  if (error || !data?.length) return defaultCategories;
+  return (data as CategoryRow[]).map(toCategory);
+}
+
+export async function getAllCategories(): Promise<{ rows: StoreCategory[]; available: boolean }> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], available: false };
+  const { data, error } = await sb.from("categories").select("*")
+    .order("sort_order").order("created_at");
+  if (error) {
+    if (isMissingTable(error)) return { rows: [], available: false };
+    throw new Error(error.message);
+  }
+  return { rows: (data as CategoryRow[]).map(toCategory), available: true };
+}
+
+export async function saveCategory(
+  cat: Omit<StoreCategory, "id"> & { id?: string },
+  previousName?: string
+) {
+  const sb = requireSupabase();
+  const row = {
+    name: cat.name.trim(),
+    slug: cat.slug.trim().toLowerCase(),
+    note: cat.note.trim(),
+    image_url: cat.image.trim() || null,
+    sort_order: cat.sortOrder,
+    is_active: cat.isActive,
+  };
+  const { error } = cat.id
+    ? await sb.from("categories").update(row).eq("id", cat.id)
+    : await sb.from("categories").insert(row);
+  if (error) throw new Error(error.message);
+  // products.category stores the NAME — keep products attached on rename.
+  if (previousName && previousName !== row.name) {
+    const { error: pErr } = await sb.from("products")
+      .update({ category: row.name }).eq("category", previousName);
+    if (pErr) throw new Error(`Category saved, but products could not be moved: ${pErr.message}`);
+  }
+}
+
+export async function deleteCategory(id: string) {
+  const sb = requireSupabase();
+  const { error } = await sb.from("categories").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** How many products use this category name (delete warning). */
+export async function countProductsInCategory(name: string): Promise<number> {
+  const sb = getSupabase();
+  if (!sb) return 0;
+  const { count, error } = await sb.from("products")
+    .select("id", { count: "exact", head: true }).eq("category", name);
+  return error ? 0 : count ?? 0;
 }

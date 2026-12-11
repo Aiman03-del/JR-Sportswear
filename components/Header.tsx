@@ -11,7 +11,7 @@ import Logo from "./Logo";
 import { IconTip } from "@/components/ui/tooltip";
 import { announceOverlay, useCloseOnOtherOverlay, useOutsideClose } from "@/lib/overlay";
 
-import { NAV } from "@/lib/site";
+import { useCategories } from "@/lib/use-categories";
 import { useSiteSettings } from "@/lib/settings";
 
 function useTicker() {
@@ -30,6 +30,14 @@ function useTicker() {
 
 export default function Header() {
   const TICKER = useTicker();
+  const categories = useCategories();
+  const NAV = [
+    { label: "Home", href: "/" },
+    { label: "Shop All", href: "/shop" },
+    ...categories.slice(0, 3).map((c) => ({ label: c.name, href: `/category/${c.slug}` })),
+    { label: "Custom Jersey", href: "/custom-jersey" },
+    { label: "Track Order", href: "/track" },
+  ];
   const { cartCount, wishlist, setCartOpen } = useShop();
   const { user, loading: authLoading, isAdmin, isStaff, signOut } = useAuth();
   const [open, setOpen] = useState(false);

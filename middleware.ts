@@ -22,7 +22,7 @@ const ADMIN_EMAILS = (
 const isSeedAdmin = (email?: string | null) =>
   Boolean(email && ADMIN_EMAILS.includes(email.trim().toLowerCase()));
 // Pages only full admins may open (staff are redirected to /admin).
-const ADMIN_ONLY = ["/admin/settings", "/admin/admins", "/admin/users", "/admin/faqs"];
+const ADMIN_ONLY = ["/admin/settings", "/admin/admins", "/admin/users", "/admin/faqs", "/admin/categories"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CATEGORIES } from "@/lib/site";
+import { useCategories } from "@/lib/use-categories";
 import { useAuth } from "@/lib/auth";
 import { FooterBrand } from "./FooterBrand";
 import { FooterLinkColumn } from "./FooterLinkColumn";
@@ -14,6 +14,7 @@ import { FooterBottomBar } from "./FooterBottomBar";
 export default function Footer() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
+  const categories = useCategories();
   if (pathname.startsWith("/admin")) return null;
 
   return (
@@ -24,7 +25,7 @@ export default function Footer() {
           title="Shop"
           links={[
             { label: "Shop All Jerseys", href: "/shop" },
-            ...CATEGORIES.map((c) => ({ label: c.name, href: `/category/${c.slug}` })),
+            ...categories.map((c) => ({ label: c.name, href: `/category/${c.slug}` })),
           ]}
         />
         <FooterLinkColumn

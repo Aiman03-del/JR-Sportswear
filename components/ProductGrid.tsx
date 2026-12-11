@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, PackageOpen, Search } from "./icons";
 import { useShop } from "@/lib/store";
-import { CATEGORIES } from "@/lib/site";
+import { useCategories } from "@/lib/use-categories";
 import ProductCard from "./ProductCard";
 import { AppSelect } from "./ui/app-select";
 import { ProductGridSkeleton } from "./storefront/ProductGridSkeleton";
@@ -46,7 +46,8 @@ export default function ProductGrid({
     return items;
   }, [products, fixedCategory, effectiveQ, sort, wishlistOnly, wishlist]);
 
-  const tabs = [{ name: "All", href: "/shop" }, ...CATEGORIES.map((c) => ({ name: c.name, href: `/category/${c.slug}` }))];
+  const categories = useCategories();
+  const tabs = [{ name: "All", href: "/shop" }, ...categories.map((c) => ({ name: c.name, href: `/category/${c.slug}` }))];
 
   return (
     <div>

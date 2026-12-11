@@ -1,9 +1,10 @@
 "use client";
 import { AppSelect } from "@/components/ui/app-select";
-import { CATEGORIES } from "@/lib/types";
+import { useCategories } from "@/lib/use-categories";
 
 // Reusable category dropdown (admin product form, bulk add, product
-// filter) — one file, one component, same AppSelect look everywhere.
+// filter) — categories come from the database (Admin > Categories),
+// falling back to built-in defaults until the table exists.
 export function CategorySelect({
   value,
   onValueChange,
@@ -19,7 +20,12 @@ export function CategorySelect({
   className?: string;
   ariaLabel?: string;
 }) {
-  const values = includeAll ? ["All", ...CATEGORIES] : [...CATEGORIES];
+  const categories = useCategories();
+  const names = categories.map((c) => c.name);
+  // Keep a product's existing category selectable even if it was
+  // renamed/deleted in Admin > Categories.
+  if (value && value !== "All" && !names.includes(value)) names.push(value);
+  const values = includeAll ? ["All", ...names] : names;
   return (
     <AppSelect
       value={value}

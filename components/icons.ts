@@ -20,6 +20,8 @@ export {
   FiDatabase as Database,
   FiExternalLink as ExternalLink,
   FiEye as Eye,
+  FiEyeOff as EyeOff,
+  FiGrid as Grid,
   FiHeart as Heart,
   FiImage as ImageIcon,
   FiImage as ImagePlus,
