@@ -309,3 +309,5 @@ sign in and manage everything; neither can be blocked. Configured via
   contact answers from Settings; admins add custom FAQs at `/admin/faqs`.
 
 <!-- deploy trigger: GEMINI_API_KEY set -->
+
+<!-- redeploy 2 -->
