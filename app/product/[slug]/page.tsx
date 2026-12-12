@@ -21,12 +21,15 @@ async function getProduct(slug: string): Promise<ProductRow | null> {
   if (!url || !anonKey) return null;
   try {
     const sb = createClient(url, anonKey);
-    const { data } = await sb
-      .from("products")
-      .select("name, description, image_url, price, slug, stock, is_active")
-      .or(`slug.eq.${slug},id.eq.${slug}`)
-      .maybeSingle();
-    return (data as ProductRow | null) ?? null;
+    const cols = "name, description, image_url, price, slug, stock, is_active";
+    const bySlug = await sb.from("products").select(cols).eq("slug", slug).maybeSingle();
+    if (bySlug.data) return bySlug.data as ProductRow;
+    // Legacy links used the product id; only query it for uuid-shaped values.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) {
+      const byId = await sb.from("products").select(cols).eq("id", slug).maybeSingle();
+      return (byId.data as ProductRow | null) ?? null;
+    }
+    return null;
   } catch {
     return null;
   }
