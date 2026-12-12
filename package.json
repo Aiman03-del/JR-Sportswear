@@ -34,6 +34,7 @@
   "name": "jr-sportswear",
   "private": true,
   "scripts": {
+    "prebuild": "node scripts/generate-assets.mjs",
     "build": "next build",
     "dev": "next dev",
     "lint": "next lint",

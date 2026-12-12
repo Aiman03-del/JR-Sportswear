@@ -6,3 +6,6 @@ out/
 !.env.example
 *.log
 .DS_Store
+# Generated at build time from assets-base64/ (scripts/generate-assets.mjs)
+public/favicon.ico
+public/favicon.png

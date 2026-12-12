@@ -33,6 +33,16 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Fallback only: public/favicon.ico + favicon.png are generated at
+  // build time from assets-base64/ (see scripts/generate-assets.mjs)
+  // and take precedence. If that step is ever skipped, serve the
+  // app/icon.png logo at the conventional favicon URLs instead of 404.
+  async rewrites() {
+    return [
+      { source: "/favicon.ico", destination: "/icon.png" },
+      { source: "/favicon.png", destination: "/icon.png" },
+    ];
+  },
 };
 
 export default nextConfig;
