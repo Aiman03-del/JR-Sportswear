@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { ShopProvider } from "@/lib/store";
 import { AuthProvider } from "@/lib/auth";
@@ -72,6 +73,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-9P296XE6X6" strategy="afterInteractive" />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-9P296XE6X6');`}
+        </Script>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <MotionProvider><AuthProvider><SiteSettingsProvider><ShopProvider><TooltipProvider delayDuration={300} skipDelayDuration={150}>
           <Suspense fallback={null}><TopProgressBar /></Suspense>
