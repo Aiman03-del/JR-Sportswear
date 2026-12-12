@@ -5,6 +5,8 @@ import StaticPage from "@/components/StaticPage";
 export const metadata: Metadata = {
   title: "Terms & Conditions | JR Sportswear",
   description: "Terms for ordering jerseys from JR Sportswear: prices, confirmation, delivery, payment and exchange.",
+  alternates: { canonical: "/terms" },
+  openGraph: { url: "/terms" },
 };
 
 export default function TermsPage() {

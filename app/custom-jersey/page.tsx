@@ -5,6 +5,8 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: `Custom Jersey — ${site.name}`,
   description: "Create a custom jersey with your name and number, or upload your own design. Cash on delivery all over Bangladesh.",
+  alternates: { canonical: "/custom-jersey" },
+  openGraph: { url: "/custom-jersey" },
 };
 
 export default function CustomJerseyPage() {

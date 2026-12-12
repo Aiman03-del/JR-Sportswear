@@ -6,6 +6,8 @@ import { DeliveryChargesList } from "@/components/storefront/DeliveryInfo";
 export const metadata: Metadata = {
   title: "Shipping & Returns | JR Sportswear",
   description: "Delivery charges, delivery times and 7-day size exchange policy at JR Sportswear.",
+  alternates: { canonical: "/shipping-and-returns" },
+  openGraph: { url: "/shipping-and-returns" },
 };
 
 export default function ShippingReturnsPage() {

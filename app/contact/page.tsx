@@ -6,6 +6,8 @@ import ContactCards from "@/components/ContactCards";
 export const metadata: Metadata = {
   title: "Contact Us | JR Sportswear",
   description: "Contact JR Sportswear for jersey sizes, stock, delivery and order help.",
+  alternates: { canonical: "/contact" },
+  openGraph: { url: "/contact" },
 };
 
 export default function ContactPage() {

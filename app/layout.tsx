@@ -21,12 +21,15 @@ export const metadata: Metadata = {
     template: `%s`,
   },
   description: site.description,
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   openGraph: {
     title: `${site.name} — Premium Football Jerseys in Bangladesh`,
     description: site.description,
     url: site.url,
     siteName: site.name,
     type: "website",
+    locale: "en_BD",
     images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "JR Sportswear" }],
   },
   twitter: {
@@ -37,10 +40,39 @@ export const metadata: Metadata = {
   },
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${site.url}/#organization`,
+      name: site.name,
+      url: site.url,
+      logo: `${site.url}/logo.png`,
+      description: site.description,
+      areaServed: "BD",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${site.url}/#website`,
+      name: site.name,
+      url: site.url,
+      inLanguage: "en",
+      publisher: { "@id": `${site.url}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${site.url}/shop?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <MotionProvider><AuthProvider><SiteSettingsProvider><ShopProvider><TooltipProvider delayDuration={300} skipDelayDuration={150}>
           <Suspense fallback={null}><TopProgressBar /></Suspense>
           <Header />

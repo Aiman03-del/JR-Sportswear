@@ -6,6 +6,8 @@ import { FaqList } from "@/components/storefront/FaqList";
 export const metadata: Metadata = {
   title: "FAQ | JR Sportswear",
   description: "Ordering, delivery charges, payment methods, size exchange and size guide for JR Sportswear jerseys.",
+  alternates: { canonical: "/faq" },
+  openGraph: { url: "/faq" },
 };
 
 export default function FaqPage() {

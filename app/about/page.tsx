@@ -6,6 +6,8 @@ import ContactCards from "@/components/ContactCards";
 export const metadata: Metadata = {
   title: "About Us | JR Sportswear",
   description: "JR Sportswear is a Bangladesh jersey store for club, national team and retro football kits with cash on delivery.",
+  alternates: { canonical: "/about" },
+  openGraph: { url: "/about" },
 };
 
 export default function AboutPage() {

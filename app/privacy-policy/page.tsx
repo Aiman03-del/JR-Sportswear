@@ -5,6 +5,8 @@ import StaticPage from "@/components/StaticPage";
 export const metadata: Metadata = {
   title: "Privacy Policy | JR Sportswear",
   description: "How JR Sportswear collects and uses your information for orders and accounts.",
+  alternates: { canonical: "/privacy-policy" },
+  openGraph: { url: "/privacy-policy" },
 };
 
 export default function PrivacyPage() {

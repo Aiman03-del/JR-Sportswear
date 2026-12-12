@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: "Shop All Jerseys | JR Sportswear",
   description:
     "Shop all premium football jerseys and shorts at JR Sportswear — club, national team and retro kits with cash on delivery all over Bangladesh.",
+  alternates: { canonical: "/shop" },
+  openGraph: { url: "/shop" },
 };
 
 export default function ShopPage() {
